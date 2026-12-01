@@ -29,3 +29,19 @@ pnpm --filter @candura/a2ui-app dev                     # app em :5173, /candura
 ```
 
 Requer Node ≥ 22 e pnpm (Chromium do Playwright: `pnpm --filter @candura/a2ui-visual-tests exec playwright install chromium`).
+
+## Branches e tags
+
+Padrão combinado em 2026-12-01 (o mesmo nos repositórios `candura-core`, `candura-cli`, `candura-render` e
+`candura-neurodiv`; a política completa está na §9 do `_docs/specs/roadmap-geral.md` do `candura-core`):
+
+- **Branch:** `v<VERSION>.<RELEASE>.<SUBRELEASE>.<DEV>`, uma por rodada de desenvolvimento (`DEV`), com as ondas e as
+  fases dentro dela. Fechada a rodada, a branch não recebe commits novos e é mantida até o fim do piloto.
+- **Tag final:** `<VERSION>.<RELEASE>.<SUBRELEASE>`, sem o `v`, anotada, só no `main`, quando a subrelease fecha; o
+  `main` só avança por fast-forward. O `version` do pacote é o mesmo `X.Y.Z`, sem a rodada.
+- **Tag de ponto de onda:** `<VERSION>.<RELEASE>.<SUBRELEASE>-d<DEV>.a<N>` (por exemplo `0.2.4-d1.a2`), na branch da
+  rodada, sem ir ao `main`.
+- Branch e tag nunca têm o mesmo nome. Scripts e documentos citam o hash ou a tag, nunca a branch como commit.
+
+Neste repositório: a rodada em curso é a `v0.2.4`; a 0.2.3 fechou com a tag `0.2.3` no `main` (o renderer da
+`v0.2.3.13`, sem mudança na `v0.2.3.14`).
