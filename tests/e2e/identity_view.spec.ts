@@ -53,7 +53,14 @@ interface Identidade {
   tenant: string;
 }
 
-const PAGINA_FIXA = "Esta tela não está disponível. Peça o link de novo na conversa.";
+const TITULO_FIXO = "Esta tela não está disponível.";
+const SUBTITULO_FIXO = "Peça o link de novo na conversa.";
+
+/** A página fixa do 404 (o título e o subtítulo, centrados, sem estilo inline). */
+async function paginaFixaVisivel(page: Page): Promise<void> {
+  await expect(page.getByRole("heading", { name: TITULO_FIXO })).toBeVisible();
+  await expect(page.getByText(SUBTITULO_FIXO)).toBeVisible();
+}
 const SESSAO = "candura_session";
 
 function identidade(): Identidade {
@@ -140,7 +147,7 @@ test("o 404 mostra a página fixa: sem a sessão e com o link já usado", async 
   // Sem a sessão: o app abre (público, com a CSP do serviço) e a API responde o 404 indistinto.
   const resposta = await page.goto(`${origin}${app}`);
   expect(resposta?.headers()["content-security-policy"]).toContain("default-src 'self'");
-  await expect(page.getByText(PAGINA_FIXA)).toBeVisible();
+  await paginaFixaVisivel(page);
   await expect(page.getByText("Ficha s1")).toHaveCount(0);
   await semViolacoes(page);
 
@@ -157,7 +164,7 @@ test("o 404 mostra a página fixa: sem a sessão e com o link já usado", async 
   }
   await entrar(page, entrada);
   expect((await page.context().cookies()).filter((c) => c.name === SESSAO)).toEqual([]);
-  await expect(page.getByText(PAGINA_FIXA)).toBeVisible();
+  await paginaFixaVisivel(page);
 
   await armazenamentoVazio(page);
   await semViolacoes(page);

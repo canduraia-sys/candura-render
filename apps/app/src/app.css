@@ -10,3 +10,9 @@
 @font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url("./fonts/Inter-ExtraBold.ttf") format("truetype"); }
 
 body { margin: 0; background: #fff9f8; }
+
+/* O 404 (página fixa): o título em destaque e o subtítulo, centrados, como no protótipo das telas. Só classes: a CSP do
+   serviço recusa o atributo `style`. */
+.cd-unavailable { max-width: 640px; margin: 0 auto; padding: 3rem 0 2rem; text-align: center; color: #433430; }
+.cd-unavailable-title { margin: 0 0 1rem; font-size: 1.625rem; font-weight: 800; line-height: 1.25; }
+.cd-unavailable-hint { margin: 0; font-size: 1.0625rem; line-height: 1.6; }

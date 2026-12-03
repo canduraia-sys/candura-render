@@ -37,9 +37,12 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
 - A query vai inteira à API, e a `ParamBar` refaz o mesmo GET com a query alterada. O `fetch` vai à mesma origem com
   `credentials: "same-origin"`: o cookie `candura_session` (HttpOnly) vai junto, e o app não guarda nada em
   `localStorage` nem em `sessionStorage`.
-- O 404 da API mostra a página fixa "Esta tela não está disponível. Peça o link de novo na conversa.", sem distinguir o
-  motivo (o SDK responde o mesmo 404 para a view que não existe, o link vencido e a sessão que falta). Os demais erros
-  mostram a mensagem.
+- O 404 da API mostra a página fixa, centrada: o título "Esta tela não está disponível." e o subtítulo "Peça o link de
+  novo na conversa.", sem distinguir o motivo (o SDK responde o mesmo 404 para a view que não existe, o link vencido e a
+  sessão que falta). Os demais erros mostram a mensagem.
+- O nome do produto no cabeçalho ("Candura <produto>") vem do `VITE_CANDURA_PRODUCT`, lido no **build** (padrão:
+  `µSaaS`). A aplicação o passa ao construir o app (a Neurodiv: `VITE_CANDURA_PRODUCT=Neurodiv pnpm --filter
+  "@candura/a2ui-app..." build`); o core usa a chave `CANDURA_PRODUCT_NAME` na barra da página do link de entrada.
 - O link de entrada do chat (`/candura/v1/identity/enter?t=…&next=…`) é do SDK: a página dele tem o botão "Entrar", e
   o clique grava o cookie e leva a `/app/views?uri=…`.
 - **A CSP do serviço é `default-src 'self'`**, sem exceção: nada de folha nem fonte de terceiros e nada de `<style>`,

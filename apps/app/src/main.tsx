@@ -7,6 +7,8 @@ import { routeOf } from "./routes";
 
 const examples = import.meta.glob<{ default: Record<string, unknown>[] }>("../../../catalog/candura/v1/examples/*.json", { eager: true });
 const ORIGINS = [window.location.origin];
+/** O nome depois de "Candura" no cabeçalho: o `VITE_CANDURA_PRODUCT` do build (vazio ou ausente: o padrão do cabeçalho). */
+const PRODUCT = import.meta.env.VITE_CANDURA_PRODUCT || undefined;
 const BASE = import.meta.env.BASE_URL;
 
 /**
@@ -16,7 +18,9 @@ const BASE = import.meta.env.BASE_URL;
  * (catálogo que o app não desenha) têm uma frase curta; o resto (5xx, a falha de rede) é "tente de novo". O app não
  * guarda nada em `localStorage` nem em `sessionStorage`: a sessão é o cookie `HttpOnly` do SDK.
  */
-const UNAVAILABLE = "Esta tela não está disponível. Peça o link de novo na conversa.";
+const UNAVAILABLE_TITLE = "Esta tela não está disponível.";
+const UNAVAILABLE_HINT = "Peça o link de novo na conversa.";
+const UNAVAILABLE = `${UNAVAILABLE_TITLE} ${UNAVAILABLE_HINT}`;
 const BY_STATUS: Record<number, string> = {
   404: UNAVAILABLE,
   400: "Os parâmetros desta tela não valem. Ajuste e tente de novo.",
@@ -26,8 +30,17 @@ const RETRY = "Não foi possível abrir esta tela agora. Tente de novo em instan
 
 function viewError(error: Error) {
   const text = error instanceof ViewRequestError ? (BY_STATUS[error.status] ?? RETRY) : RETRY;
+  if (text === UNAVAILABLE) {
+    // O 404: o título em destaque e o subtítulo, centrados por classe (a CSP do serviço recusa o `style` inline).
+    return (
+      <div className="cd-unavailable" role="alert">
+        <h1 className="cd-unavailable-title">{UNAVAILABLE_TITLE}</h1>
+        <p className="cd-unavailable-hint">{UNAVAILABLE_HINT}</p>
+      </div>
+    );
+  }
   return (
-    <p className={text === UNAVAILABLE ? "cd-empty" : "cd-error"} role="alert">
+    <p className="cd-error" role="alert">
       {text}
     </p>
   );
@@ -46,7 +59,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <div className="cd-page">
-      <CanduraAppHeader homeHref={BASE} />
+      <CanduraAppHeader product={PRODUCT} homeHref={BASE} />
       <main className="cd-page-main">
         <App />
       </main>
