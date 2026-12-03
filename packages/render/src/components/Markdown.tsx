@@ -3,11 +3,26 @@ import { createComponentImplementation } from "@a2ui/react/v0_9";
 import { safeHref, useRenderOptions } from "../context";
 import { MarkdownApi } from "./api";
 
-/** Markdown **sanitizado**: HTML cru desligado (escapado), imagens fora, links só para origens permitidas. */
+const ALIGN = /^text-align:(left|center|right)$/;
+
+/**
+ * Markdown **sanitizado**: HTML cru desligado (escapado), imagens fora, links só para origens permitidas. Nenhum
+ * atributo `style`: o alinhamento das colunas de tabela (o markdown-it escreve `style="text-align:…"` em `th`/`td`) vira
+ * a classe `cd-align-left|center|right`, porque a CSP do serviço (`default-src 'self'`) recusa o estilo inline.
+ */
 export function renderMarkdown(source: string, allowedOrigins: readonly string[]): string {
   const md = new MarkdownIt({ html: false, linkify: false, typographer: false });
   md.disable(["image"]);
   md.validateLink = (url: string) => safeHref(url, allowedOrigins) !== undefined;
+  for (const rule of ["th_open", "td_open"] as const) {
+    md.renderer.rules[rule] = (tokens, idx, options, _env, self) => {
+      const token = tokens[idx]!;
+      const align = ALIGN.exec(token.attrGet("style") ?? "")?.[1];
+      token.attrs = (token.attrs ?? []).filter(([name]) => name !== "style");
+      if (align) token.attrJoin("class", `cd-align-${align}`);
+      return self.renderToken(tokens, idx, options);
+    };
+  }
   return md.render(source);
 }
 

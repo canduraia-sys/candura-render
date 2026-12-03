@@ -27,7 +27,7 @@ for (const [nome, textos] of Object.entries(EXEMPLOS)) {
     page.on("pageerror", (erro) => erros.push(erro.message));
     page.on("console", (mensagem) => mensagem.type() === "error" && erros.push(mensagem.text()));
 
-    await page.goto(`/example/${nome}`);
+    await page.goto(`/app/example/${nome}`);
     for (const texto of textos) await expect(page.getByText(texto, { exact: false }).first()).toBeVisible();
     if (nome === "Chart") await expect(page.locator(".recharts-surface").first()).toBeVisible();
 
@@ -44,7 +44,7 @@ test("ParamBar refaz o GET da mesma rota com a query alterada", async ({ page })
     await rota.fulfill({ json: { protocol: "v0.9.1", surfaceId: "example-parambar", state: "ready", messages: exemplo } });
   });
 
-  await page.goto("/views/tok");
+  await page.goto("/app/views/tok");
   await page.getByLabel("Período").first().selectOption("12");
 
   await expect.poll(() => pedidos).toEqual(["", "?semanas=12"]);

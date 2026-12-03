@@ -2,7 +2,7 @@
   "name": "@candura/a2ui-app",
   "version": "1.0.0",
   "private": true,
-  "description": "App web mínimo: alvo dos links de view (/views/{token}, /p/{id}) e dos testes visuais e E2E.",
+  "description": "App web mínimo, com a base /app/: alvo dos links de view (/app/views?uri=, /app/views/{token}, /app/p/{id}) e dos testes visuais e E2E.",
   "type": "module",
   "scripts": {
     "build": "vite build",

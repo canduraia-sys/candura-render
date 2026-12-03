@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Os testes abrem os exemplos do catálogo no app web (`/example/<Componente>`), servido pelo `vite preview` do build.
+// Os testes abrem os exemplos do catálogo no app web (`/app/example/<Componente>`, a base `/app/` do build), servido
+// pelo `vite preview` do build.
 export default defineConfig({
   testDir: ".",
   testMatch: "*.spec.ts",
@@ -13,7 +14,7 @@ export default defineConfig({
   ],
   webServer: {
     command: "pnpm --filter '@candura/a2ui-app...' build && pnpm --filter @candura/a2ui-app exec vite preview --port 4173 --strictPort",
-    url: "http://localhost:4173",
+    url: "http://localhost:4173/app/",
     reuseExistingServer: true,
     timeout: 120_000,
   },

@@ -1,15 +1,21 @@
 /**
  * Ponta a ponta com o renderer (REQ-BS-11-14): o app web abre a publicação durável da `AdminBodyStrength` do personal
- * `p-ana` (`/p/{id}`), servida pelo BodyStrength real com a semente da §4.2 (`hoje = 2026-10-26`): três abas e dois
+ * `p-ana` (`/app/p/{id}`), servida pelo BodyStrength real com a semente da §4.2 (`hoje = 2026-10-26`): três abas e dois
  * gráficos com os números da semente, e a troca de período na `ParamBar` refaz o GET e atualiza os KPIs.
  */
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { SERVIDOR_JSON } from "./playwright.config";
 
+/** O caminho da publicação no app (`/app/p/{id}`: o `CANDURA_A2UI_WEB_URL` do servidor é o app com a base `/app`). */
 function publicacao(): string {
-  return (JSON.parse(readFileSync(SERVIDOR_JSON, "utf-8")) as { publication: string }).publication;
+  const caminho = (JSON.parse(readFileSync(SERVIDOR_JSON, "utf-8")) as { publication: string }).publication;
+  expect(caminho).toMatch(/^\/app\/p\/[^/]+$/);
+  return caminho;
 }
+
+/** A rota do SDK da publicação (`/candura/v1/views/p/{id}`). */
+const rotaDaPublicacao = () => `/candura/v1/views${publicacao().slice("/app".length)}`;
 
 function semErros(page: Page): string[] {
   const erros: string[] = [];
@@ -48,7 +54,7 @@ test("a troca de período na ParamBar refaz o GET e atualiza os KPIs", async ({ 
   await page.goto(publicacao());
   await expect(kpi(page, "Execuções")).toContainText("35");
 
-  const pedido = page.waitForRequest((r) => r.url().includes(`/candura/v1/views${publicacao()}`) && r.url().includes("semanas=12"));
+  const pedido = page.waitForRequest((r) => r.url().includes(rotaDaPublicacao()) && r.url().includes("semanas=12"));
   await page.locator("#cd-param-semanas").selectOption("12");
   await pedido;
 

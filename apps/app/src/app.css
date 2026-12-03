@@ -1,0 +1,12 @@
+/*
+ * A página do app: a Inter servida pelo build (Inter 4.0, SIL OFL 1.1, `fonts/OFL.txt`; os mesmos arquivos do tema do
+ * relatório do candura-core) e o fundo do `body`. Nada de folha de terceiros nem de `<style>` inline: a CSP do serviço
+ * é `default-src 'self'`, e a folha do Google vazaria ao Google o IP de quem abre a tela clínica.
+ */
+@font-face { font-family: Inter; font-style: normal; font-weight: 400; font-display: swap; src: url("./fonts/Inter-Regular.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 500; font-display: swap; src: url("./fonts/Inter-Medium.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 600; font-display: swap; src: url("./fonts/Inter-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url("./fonts/Inter-Bold.ttf") format("truetype"); }
+@font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url("./fonts/Inter-ExtraBold.ttf") format("truetype"); }
+
+body { margin: 0; background: #fff9f8; }

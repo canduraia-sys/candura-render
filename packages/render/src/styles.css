@@ -156,6 +156,10 @@
 }
 
 .cd-markdown :where(p, ul, ol) { margin: 0.25rem 0; }
+/* O alinhamento das colunas de tabela do Markdown, por classe (a CSP do serviço recusa o `style` inline). */
+.cd-markdown .cd-align-left { text-align: left; }
+.cd-markdown .cd-align-center { text-align: center; }
+.cd-markdown .cd-align-right { text-align: right; }
 .cd-link { color: var(--cd-primary); text-decoration: underline; text-underline-offset: 2px; }
 .cd-link-disabled { color: var(--cd-muted); }
 

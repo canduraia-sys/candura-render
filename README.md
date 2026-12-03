@@ -7,8 +7,9 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | :--- | :--- |
 | `packages/render` | `@candura/a2ui-render-shadcn`: o catálogo composto (`canduraCatalog`, `supportedCatalogIds`), os componentes de dados (`Chart` sobre Recharts, `Table`, `Stat`, `Badge`, `Timeline`, `WeekGrid`, `Markdown` sanitizado, `Link` restrito às origens, `ParamBar`), o tema por tokens e o cliente das rotas (`CanduraView`, `CanduraSurface`). |
 | `apps/viewer` | View Viewer (página única): fonte colada, URI do registry ou endpoint, com dados simulados pelo SDK (`POST /candura/v1/a2ui/preview`); abas de mensagens, modelo e problemas. Servido pelo frontend em `/candura/v1/a2ui/viewer` (nginx, alvo `dev` do `Dockerfile.frontend` do `candura-core`); em desenvolvimento, `pnpm --filter @candura/a2ui-viewer dev` (porta 5174, proxy de `/candura`). |
-| `apps/app` | App web mínimo: alvo dos links `/views/{token}` e `/p/{id}` (o `public_url` do perfil `shadcn`) e dos testes. |
+| `apps/app` | App web mínimo, com a base `/app/`: alvo dos links de view (o `public_url` do perfil `shadcn`) e dos testes. As rotas estão em [O app web](#o-app-web-base-app). |
 | `tests/visual` | Playwright (desktop e celular) sobre `catalog/candura/v1/examples/*.json`. |
+| `tests/e2e` | Playwright contra servidores do `candura-core`: o painel do BodyStrength (`admin_bodystrength.spec.ts`) e a tela com identidade na origem do serviço (`identity_view.spec.ts`). |
 | `catalog/candura/v1` | Cópia do catálogo do SDK (`catalog.json`, `rules.txt`, `examples/`). **Não edite aqui.** |
 
 ## Contrato com o SDK
@@ -19,16 +20,58 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada.
 - A view nunca traz cor nem CSS: tons semânticos e o tema mínimo (`primaryColor`, `surfaceColor`, `radius`) do `createSurface`.
 
+## O app web (base `/app/`)
+
+O app é construído com a base `/app/` (`base` do Vite; as rotas leem `import.meta.env.BASE_URL`) e servido na origem
+do serviço: no deploy, o próprio servidor do SDK o serve (`A2uiNode(web=A2uiWebApp(directory=<apps/app/dist>))`, com
+`CANDURA_A2UI_WEB_URL` = `CANDURA_PUBLIC_URL` + `/app`); em local, o nginx do grupo frontend do `candura-core`. O build
+traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
+
+| Rota do app | Rota do SDK |
+| :--- | :--- |
+| `/app/views?uri=<uri>&<parâmetros>` | `GET /candura/v1/views?uri=<uri>&<parâmetros>` (a view por URI; com `identity=`, pela sessão do cookie) |
+| `/app/views/{token}` | `GET /candura/v1/views/{token}` |
+| `/app/p/{id}` | `GET /candura/v1/views/p/{id}` |
+| `/app/example/{Componente}` | o exemplo do catálogo (testes visuais, sem servidor) |
+
+- A query vai inteira à API, e a `ParamBar` refaz o mesmo GET com a query alterada. O `fetch` vai à mesma origem com
+  `credentials: "same-origin"`: o cookie `candura_session` (HttpOnly) vai junto, e o app não guarda nada em
+  `localStorage` nem em `sessionStorage`.
+- O 404 da API mostra a página fixa "Esta tela não está disponível. Peça o link de novo na conversa.", sem distinguir o
+  motivo (o SDK responde o mesmo 404 para a view que não existe, o link vencido e a sessão que falta). Os demais erros
+  mostram a mensagem.
+- O link de entrada do chat (`/candura/v1/identity/enter?t=…&next=…`) é do SDK: a página dele tem o botão "Entrar", e
+  o clique grava o cookie e leva a `/app/views?uri=…`.
+- **A CSP do serviço é `default-src 'self'`**, sem exceção: nada de folha nem fonte de terceiros e nada de `<style>`,
+  `style=` ou script inline no `index.html`. A Inter vai no build (`apps/app/src/fonts`, SIL OFL 1.1) e o estilo da
+  página, em `apps/app/src/app.css`; nenhum asset vira `data:` (`assetsInlineLimit: 0`). A CSP recusa o **atributo**
+  `style` (no HTML ou por `setAttribute`), mas não o estilo posto pelo CSSOM (`element.style`, `styleMap` do Lit, as
+  folhas construídas): o React, o Recharts e o tema da surface usam o CSSOM. O Markdown alinha as colunas de tabela por
+  classe (`cd-align-left|center|right`), e não pelo `style` que o markdown-it escreveria. O e2e abre cada exemplo do
+  catálogo sob a CSP do serviço e falha com qualquer `securitypolicyviolation`.
+- **Limite conhecido: o `Text` do Basic com `weight`.** O `Text` do `@a2ui/web_core` escreve `style="flex: N;"` como
+  atributo (Lit) quando o componente traz `weight` numérico, e a CSP o recusa: o texto aparece, sem o `flex-grow` da
+  `Row`/`Column` (nos demais componentes do Basic, o `weight` não tem efeito nesta versão). Nenhum exemplo do catálogo
+  usa `weight` no `Text`, e a view servida com a CSP não deve usá-lo. Contornar no renderer pediria reescrever o
+  `render` do elemento do Basic (o binder do `@a2ui/web_core` repassa a propriedade mesmo fora do esquema).
+
 ## Desenvolvimento
 
 ```bash
 pnpm install
 pnpm -r build && pnpm -r test          # unidade (Vitest, jsdom) e visual (Playwright)
 pnpm --filter @candura/a2ui-visual-tests test:update   # regrava as imagens de referência
-pnpm --filter @candura/a2ui-app dev                     # app em :5173, /candura → CANDURA_PUBLIC_URL (:8000)
+pnpm --filter @candura/a2ui-app dev                     # app em :5173/app/, /candura → CANDURA_PUBLIC_URL (:8000)
+pnpm --filter @candura/a2ui-e2e-tests test              # ponta a ponta (CANDURA_CORE_REPO, CANDURA_PYTHON)
 ```
 
 Requer Node ≥ 22 e pnpm (Chromium do Playwright: `pnpm --filter @candura/a2ui-visual-tests exec playwright install chromium`).
+
+O ponta a ponta sobe, em ordem, o `vite preview` do app (4174, que constrói o app antes), o BodyStrength com a semente
+(8811) e o servidor de identidade do core (`candura.core.tests.fixtures.identity_e2e_server`, 8812, com
+`CANDURA_DOTENV=0`), que serve o build em `http://localhost:8812/app/` e grava os links de entrada em
+`tests/e2e/.identidade.json` (fora do git: os links valem por 600 s). Os links são de uso único: sem `retries`. O
+health vai a `127.0.0.1`; o navegador, sempre a `localhost` (o cookie `Secure` vale em `http://localhost`).
 
 ## Branches e tags
 

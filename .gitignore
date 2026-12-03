@@ -154,3 +154,5 @@ playwright-report/
 
 # E2E: o servidor do BodyStrength grava aqui a publicação semeada
 tests/e2e/.servidor.json
+# E2E: o servidor de identidade do core grava aqui os links de entrada (válidos, de uso único)
+tests/e2e/.identidade.json

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { CanduraSurface } from "../src";
+import { CanduraSurface, CanduraView, ViewRequestError } from "../src";
 
 const EXAMPLES = resolve(dirname(fileURLToPath(import.meta.url)), "../../../catalog/candura/v1/examples");
 const example = (name: string) => JSON.parse(readFileSync(resolve(EXAMPLES, `${name}.json`), "utf-8")) as Record<string, unknown>[];
@@ -70,5 +70,23 @@ describe("componentes de dados nos exemplos do catálogo", () => {
   it("surface sem createSurface", () => {
     render(<CanduraSurface messages={[]} />);
     expect(screen.getByText("Surface sem createSurface.")).toBeTruthy();
+  });
+});
+
+describe("CanduraView", () => {
+  const nao = (async () => new Response('{"detail":"Não encontrado."}', { status: 404 })) as typeof fetch;
+  const falha = (async () => new Response("x", { status: 500, statusText: "Internal Server Error" })) as typeof fetch;
+  const fixa = (erro: Error) => (erro instanceof ViewRequestError && erro.status === 404 ? <p>página fixa</p> : undefined);
+
+  it("o erro vai ao renderError; sem ele, ou com undefined, a mensagem", async () => {
+    render(<CanduraView url="/v" fetch={nao} renderError={fixa} />);
+    expect(await screen.findByText("página fixa")).toBeTruthy();
+    render(<CanduraView url="/v" fetch={falha} renderError={fixa} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("(500)");
+  });
+
+  it("sem renderError, a mensagem do 404", async () => {
+    render(<CanduraView url="/v" fetch={nao} />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Não encontrado.");
   });
 });

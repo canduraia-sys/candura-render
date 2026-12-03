@@ -21,11 +21,24 @@ export function useRenderOptions(): RenderOptions {
   return useContext(RenderContext);
 }
 
-/** `href` seguro: relativo, ou absoluto `http(s)` de uma origem permitida; senão `undefined` (o link não abre). */
+/** A origem fictícia contra a qual o caminho relativo é resolvido (`.invalid` nunca resolve no DNS, RFC 6761). */
+const RELATIVE_BASE = "https://relative.invalid";
+
+/**
+ * `href` seguro: o caminho relativo à raiz (`/p/x`) que **resolve** na própria origem, devolvido normalizado (caminho,
+ * query e fragmento), ou o absoluto `http(s)` de uma origem permitida; senão `undefined` (o link não abre).
+ *
+ * O relativo é conferido pelo parser de URL, e não pelo texto: `/\evil.example` e `/<TAB>/evil.example` começam por
+ * uma barra só, mas o navegador os lê como `//evil.example` (a barra invertida vira barra nos esquemas especiais, e o
+ * TAB e a quebra de linha saem), outra origem.
+ */
 export function safeHref(href: unknown, allowedOrigins: readonly string[]): string | undefined {
   if (typeof href !== "string" || href === "") return undefined;
-  if (href.startsWith("/") && !href.startsWith("//")) return href;
   try {
+    if (href.startsWith("/")) {
+      const relative = new URL(href, RELATIVE_BASE);
+      return relative.origin === RELATIVE_BASE ? `${relative.pathname}${relative.search}${relative.hash}` : undefined;
+    }
     const url = new URL(href);
     if (url.protocol !== "https:" && url.protocol !== "http:") return undefined;
     return allowedOrigins.some((origin) => url.origin === new URL(origin).origin) ? url.toString() : undefined;
