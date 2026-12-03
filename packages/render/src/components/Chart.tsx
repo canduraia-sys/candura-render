@@ -24,8 +24,13 @@ const TOOLTIP_STYLE = {
   boxShadow: "0 10px 15px -3px rgb(255 127 110 / 0.12)", color: "var(--cd-text)",
 };
 
-/** As séries de `y`: chave, lista de chaves ou de `{key, label, tone}`; ausente = toda chave numérica exceto `x`. */
-export function seriesOf(y: unknown, rows: Row[], x: string): Series[] {
+/**
+ * As séries de `y`: chave, lista de chaves ou de `{key, label, tone}`; ausente = toda chave numérica exceto `x`.
+ * O rótulo vem do `y` declarado, senão do mapa `labels` (`seriesLabels`: chave → rótulo), senão da chave.
+ */
+export function seriesOf(y: unknown, rows: Row[], x: string, labels?: unknown): Series[] {
+  const names = labels !== null && typeof labels === "object" && !Array.isArray(labels) ? (labels as Row) : {};
+  const named = (key: string) => (typeof names[key] === "string" ? (names[key] as string) : key);
   const specs: { key: string; label?: string; tone?: string }[] =
     typeof y === "string"
       ? [{ key: y }]
@@ -34,7 +39,7 @@ export function seriesOf(y: unknown, rows: Row[], x: string): Series[] {
         : [...new Set(rows.flatMap((row) => Object.keys(row).filter((key) => key !== x && typeof row[key] === "number")))].map((key) => ({ key }));
   return specs.map((spec, index) => ({
     key: spec.key,
-    label: spec.label ?? spec.key,
+    label: spec.label ?? named(spec.key),
     color: spec.tone ? chartColor(toneOf(spec.tone)) : seriesColor(index),
   }));
 }
@@ -44,7 +49,7 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
   const rows = Array.isArray(props.rows) ? (props.rows as Row[]) : [];
   const height = HEIGHTS[props.height ?? "md"] ?? 260;
   if (rows.length === 0) return <p className="cd-empty">{props.emptyText ?? "Sem dados para o gráfico."}</p>;
-  const series = seriesOf(props.y, rows, props.x);
+  const series = seriesOf(props.y, rows, props.x, props.seriesLabels);
   const valueFormat = (props.yFormat ?? "number") as ValueFormat;
   const tick = (value: unknown) => formatValue(value, valueFormat, props.unit);
   const xTick = (value: unknown) => (props.xFormat === "date" ? formatDate(value) : String(value));

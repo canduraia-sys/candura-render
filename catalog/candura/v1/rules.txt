@@ -11,8 +11,8 @@ DADOS
 5. A view nunca carrega dados de exibição. Valores vêm do modelo de dados por binding: {"path": "/resumo/adesao_media_pct"} (JSON Pointer, RFC 6901).
 6. Dentro do template de um List, caminhos sem "/" inicial são relativos ao item ("nome", "."). Fora de templates, use sempre caminhos absolutos.
 7. Texto com valores do modelo usa a função formatString: {"call": "formatString", "args": {"value": "De ${/periodo/inicio} a ${/periodo/fim}"}, "returnType": "string"}. Chaves soltas como "{periodo.inicio}" não são interpoladas.
-8. Chart, Table, Timeline e WeekGrid recebem listas por binding ("rows", "items", "days"). Chart usa linhas: uma por ponto do eixo x, uma chave por série ([{"semana": "S1", "Supino": 40}]).
-9. Chart sem "y" desenha toda chave numérica da linha exceto "x" (séries dinâmicas). Com "y", declare as séries por chave ou por {key, label, tone}.
+8. Chart, Table, Timeline e WeekGrid recebem listas por binding ("rows", "items", "days"). Chart usa linhas: uma por ponto do eixo x, uma chave por série ([{"semana": "S1", "Supino": 40}]). O "sort" da Table ordena pela chave: em ordem numérica quando a coluna da chave tem format "number" ou "percent", (o valor não numérico conta como ausente) e pela comparação de texto do locale nas demais (sem diferenciar caixa nem acento, com os números do texto em ordem numérica: "Ágata" antes de "Zé", "S2" antes de "S10"; badge pelo texto, link pelo rótulo); valor ausente vai por último.
+9. Chart sem "y" desenha toda chave numérica da linha exceto "x" (séries dinâmicas). Com "y", declare as séries por chave ou por {key, label, tone}. O rótulo de uma série na legenda e no tooltip vem do "y" declarado, senão do mapa "seriesLabels" (só binding, para um objeto {chave: rótulo} do modelo de dados; útil quando as séries variam por item de um List), senão da própria chave.
 
 APARÊNCIA
 10. Nenhum CSS, HTML, cor, fonte ou URL de script na view. Cores vêm do tema (createSurface.theme: primaryColor, surfaceColor, radius) e dos tons semânticos: neutral, primary, success, warning, danger, info.

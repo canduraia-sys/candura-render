@@ -46,6 +46,7 @@ export const ChartApi = {
   name: "Chart",
   schema: z.object({
     variant: z.string(), title: text, rows: S.DynamicValue, x: z.string(), y: z.any().optional(),
+    seriesLabels: anyValue,
     stacked: z.boolean().optional(), donut: z.boolean().optional(), legend: z.boolean().optional(),
     connectNulls: z.boolean().optional(), showValues: z.boolean().optional(), toneKey: z.string().optional(),
     reference: z.any().optional(), yDomain: z.array(z.number()).optional(), yFormat: z.string().optional(),

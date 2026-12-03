@@ -1,7 +1,7 @@
 [
   {"version": "v0.9.1", "createSurface": {"surfaceId": "example-chart", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#ff7f6e", "surfaceColor": "#ffffff", "radius": "md"}}},
   {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-chart", "components": [
-    {"id": "root", "component": "Column", "children": ["c_cargas", "c_adesao", "c_volume", "c_autonomia", "c_maestria", "c_casuistica", "c_ajuda", "c_comportamentos"]},
+    {"id": "root", "component": "Column", "children": ["c_cargas", "c_adesao", "c_volume", "c_autonomia", "c_maestria", "c_casuistica", "c_ajuda", "c_comportamentos", "c_pedidos"]},
     {"id": "c_cargas", "component": "Chart", "variant": "line", "title": "Carga máxima por semana", "rows": {"path": "/cargas"}, "x": "semana", "y": ["Supino", "Agachamento", "Remada"], "connectNulls": true, "unit": "kg"},
     {"id": "c_adesao", "component": "Chart", "variant": "bar", "title": "Adesão semanal", "rows": {"path": "/adesao"}, "x": "semana", "y": "adesao_pct", "toneKey": "tom", "reference": {"value": 100, "label": "Meta", "tone": "primary"}, "yDomain": [0, 120], "yFormat": "percent", "showValues": true},
     {"id": "c_volume", "component": "Chart", "variant": "area", "title": "Volume semanal", "rows": {"path": "/volume"}, "x": "semana", "y": [{"key": "volume", "label": "Volume", "tone": "info"}], "unit": "kg"},
@@ -9,7 +9,8 @@
     {"id": "c_maestria", "component": "Chart", "variant": "horizontalBar", "title": "Maestria de alvos", "rows": {"path": "/alvos"}, "x": "alvo", "y": "acertos", "yDomain": [0, 100], "yFormat": "percent", "legend": false},
     {"id": "c_casuistica", "component": "Chart", "variant": "pie", "title": "Casuística por diagnóstico", "rows": {"path": "/diagnosticos"}, "x": "diagnostico", "y": "pacientes", "donut": true},
     {"id": "c_ajuda", "component": "Chart", "variant": "radar", "title": "Níveis de ajuda", "rows": {"path": "/ajuda"}, "x": "nivel", "y": [{"key": "ocorrencias", "label": "Ocorrências"}]},
-    {"id": "c_comportamentos", "component": "Chart", "variant": "line", "title": "Evolução de comportamentos", "rows": {"path": "/comportamentos"}, "x": "data", "xFormat": "date", "height": "lg", "emptyText": "Sem registros no período."}
+    {"id": "c_comportamentos", "component": "Chart", "variant": "line", "title": "Evolução de comportamentos", "rows": {"path": "/comportamentos"}, "x": "data", "xFormat": "date", "height": "lg", "emptyText": "Sem registros no período."},
+    {"id": "c_pedidos", "component": "Chart", "variant": "line", "title": "Pedidos por versão", "rows": {"path": "/pedidos"}, "x": "data", "xFormat": "date", "seriesLabels": {"path": "/rotulos"}, "legend": true, "connectNulls": true}
   ]}},
   {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-chart", "path": "/", "value": {
     "cargas": [
@@ -34,6 +35,12 @@
       {"data": "2026-09-14", "Autolesivo": 2, "Fuga de demanda": 4, "Birra": 4},
       {"data": "2026-09-21", "Autolesivo": 2, "Fuga de demanda": 2, "Birra": 3},
       {"data": "2026-09-28", "Autolesivo": 1, "Fuga de demanda": 2, "Birra": 1}
-    ]
+    ],
+    "pedidos": [
+      {"data": "2026-09-07", "pedido:v1": 3, "pedido:v2": null},
+      {"data": "2026-09-14", "pedido:v1": 4, "pedido:v2": 1},
+      {"data": "2026-09-21", "pedido:v1": 2, "pedido:v2": 3}
+    ],
+    "rotulos": {"pedido:v1": "Pedidos (v1)", "pedido:v2": "Pedidos (v2)"}
   }}}
 ]

@@ -39,6 +39,7 @@
             "rows": {"$ref": "#/$defs/DynamicRows", "description": "Linhas de dados, em geral um binding: [{\"semana\": \"S1\", \"Supino\": 40, \"Agachamento\": 60}]."},
             "x": {"type": "string", "description": "Chave da categoria em cada linha (eixo x; fatia em pie; eixo angular em radar)."},
             "y": {"description": "Séries: uma chave, ou uma lista de chaves ou de SeriesSpec. Ausente: toda chave numérica da linha exceto 'x' (séries dinâmicas).", "oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"oneOf": [{"type": "string"}, {"$ref": "#/$defs/SeriesSpec"}]}}]},
+            "seriesLabels": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding", "description": "Rótulos das séries: binding para um mapa chave -> rótulo do modelo de dados ({\"path\": \"rotulos\"} com {\"pedido:v1\": \"Pedidos (v1)\"}). O rótulo da legenda e do tooltip vem do 'y' declarado (SeriesSpec.label), senão deste mapa, senão da chave."},
             "stacked": {"type": "boolean", "default": false, "description": "Empilha as séries (bar, horizontalBar, area)."},
             "donut": {"type": "boolean", "default": false, "description": "Pizza com furo central (pie)."},
             "legend": {"type": "boolean", "default": true, "description": "Mostra a legenda; o renderer permite esconder séries clicando nela."},
@@ -298,6 +299,7 @@
     },
     "TableSort": {
       "type": "object",
+      "description": "Ordem das linhas pela chave: numérica quando a coluna da chave é 'number' ou 'percent' (o valor não numérico conta como ausente); nas demais, a comparação de texto do locale (sem diferenciar caixa e acento, com os números do texto em ordem numérica: 'Ágata' antes de 'Zé', 'S2' antes de 'S10'); badge pelo texto e link pelo rótulo; valor ausente por último.",
       "properties": {
         "key": {"type": "string"},
         "descending": {"type": "boolean", "default": false}

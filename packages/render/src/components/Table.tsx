@@ -41,20 +41,47 @@ function Cell({ column, value, allowedOrigins }: { column: Column; value: unknow
   }
 }
 
+const COLLATOR = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+
+/** O número do valor (número finito ou texto numérico simples); o resto é ausente. */
+function numberOf(value: unknown): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  return typeof value === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? Number(value) : undefined;
+}
+
+/** O texto de ordem do valor: o `text` do badge e o `label` do link; vazio é ausente. */
+function textOf(value: unknown): string | undefined {
+  const raw = typeof value === "object" && value !== null ? ((value as { text?: unknown; label?: unknown }).text ?? (value as { label?: unknown }).label) : value;
+  return raw === null || raw === undefined || raw === "" ? undefined : String(raw);
+}
+
+/**
+ * Ordena as linhas pela chave do `sort`: numérica na coluna `number`/`percent` (o não numérico conta como ausente),
+ * pelo locale no texto (`numeric`: "S2" antes de "S10"; badge pelo texto, link pelo rótulo); ausente por último.
+ */
+export function sortRows(rows: Row[], sort: { key: string; descending?: boolean }, columns: Column[]): Row[] {
+  const numeric = columns.some((column) => column.key === sort.key && (column.format === "number" || column.format === "percent"));
+  const direction = sort.descending ? -1 : 1;
+  const keyOf = (row: Row): number | string | undefined => (numeric ? numberOf(row[sort.key]) : textOf(row[sort.key]));
+  return [...rows].sort((a, b) => {
+    const left = keyOf(a);
+    const right = keyOf(b);
+    if (left === undefined || right === undefined) return Number(left === undefined) - Number(right === undefined);
+    const order = typeof left === "number" ? left - (right as number) : COLLATOR.compare(left, right as string);
+    return order * direction;
+  });
+}
+
 /** Tabela com formato por coluna, ordenação inicial (`sort`) e paginação (`pageSize`). */
 export const Table = createComponentImplementation(TableApi, ({ props }) => {
   const { allowedOrigins } = useRenderOptions();
   const columns = props.columns as unknown as Column[];
   const [page, setPage] = useState(0);
   const rows = useMemo(() => {
-    const all = Array.isArray(props.rows) ? [...(props.rows as Row[])] : [];
+    const all = Array.isArray(props.rows) ? (props.rows as Row[]) : [];
     const sort = props.sort as { key: string; descending?: boolean } | undefined;
-    if (sort) {
-      const direction = sort.descending ? -1 : 1;
-      all.sort((a, b) => (String(a[sort.key] ?? "") > String(b[sort.key] ?? "") ? direction : -direction));
-    }
-    return all;
-  }, [props.rows, props.sort]);
+    return sort ? sortRows(all, sort, columns) : [...all];
+  }, [props.rows, props.sort, columns]);
   if (rows.length === 0) return <p className="cd-empty">{props.emptyText ?? "Sem dados."}</p>;
   const size = props.pageSize ?? rows.length;
   const pages = Math.max(1, Math.ceil(rows.length / size));

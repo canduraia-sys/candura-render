@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ViewRequestError, fetchSurface, formatDate, formatValue, safeHref, toneOf, withQuery } from "../src";
 import { seriesOf } from "../src/components/Chart";
+import { sortRows } from "../src/components/Table";
 import { renderMarkdown } from "../src/components/Markdown";
 
 describe("origens e Markdown", () => {
@@ -78,5 +79,44 @@ describe("formatos e séries", () => {
       ["volume", "volume"],
     ]);
     expect(seriesOf(undefined, rows, "s").map((x) => x.key)).toEqual(["carga", "volume"]);
+  });
+  it("rótulo da série: o y declarado, senão o seriesLabels, senão a chave", () => {
+    const rows = [{ s: "S1", "pedido:v1": 3, "pedido:v2": 1, outra: 2 }];
+    const rotulos = { "pedido:v1": "Pedidos (v1)", "pedido:v2": "Pedidos (v2)", outra: 7 };
+    expect(seriesOf(undefined, rows, "s", rotulos).map((x) => x.label)).toEqual(["Pedidos (v1)", "Pedidos (v2)", "outra"]);
+    expect(seriesOf([{ key: "pedido:v1", label: "Declarado" }, "pedido:v2"], rows, "s", rotulos).map((x) => x.label)).toEqual([
+      "Declarado",
+      "Pedidos (v2)",
+    ]);
+    for (const invalido of [undefined, null, "texto", ["a"]]) {
+      expect(seriesOf("pedido:v1", rows, "s", invalido).map((x) => x.label)).toEqual(["pedido:v1"]);
+    }
+  });
+  it("sort da Table: número nas colunas de número, locale no texto, ausente por último", () => {
+    const colunas = [{ key: "numero", label: "N", format: "number" as const }, { key: "nome", label: "Nome" }];
+    const linhas = [
+      { numero: 102, nome: "Zé" },
+      { numero: 98, nome: "Ágata" },
+      { numero: null, nome: "" },
+      { numero: 9, nome: "bia" },
+    ];
+    const chaves = (rows: Record<string, unknown>[], chave: string) => rows.map((row) => row[chave]);
+    expect(chaves(sortRows(linhas, { key: "numero" }, colunas), "numero")).toEqual([9, 98, 102, null]);
+    expect(chaves(sortRows(linhas, { key: "numero", descending: true }, colunas), "numero")).toEqual([102, 98, 9, null]);
+    expect(chaves(sortRows(linhas, { key: "nome" }, colunas), "nome")).toEqual(["Ágata", "bia", "Zé", ""]);
+    expect(chaves(sortRows(linhas, { key: "nome", descending: true }, colunas), "nome")).toEqual(["Zé", "bia", "Ágata", ""]);
+    expect(chaves(sortRows(linhas, { key: "numero" }, [{ key: "numero", label: "N", format: "percent" as const }]), "numero")).toEqual([9, 98, 102, null]);
+    // o não numérico (texto, "1.234,5", espaço) conta como ausente: por último, sem quebrar a ordem dos demais
+    const sujas = [{ numero: 3 }, { numero: "x" }, { numero: 1 }, { numero: "1.234,5" }, { numero: " " }, { numero: "2" }];
+    expect(chaves(sortRows(sujas, { key: "numero" }, colunas), "numero").slice(0, 3)).toEqual([1, "2", 3]);
+    expect(chaves(sortRows(sujas, { key: "numero", descending: true }, colunas), "numero").slice(0, 3)).toEqual([3, "2", 1]);
+    expect(chaves(sortRows(sujas, { key: "numero" }, colunas), "numero").slice(3)).toEqual(["x", "1.234,5", " "]);
+  });
+  it("sort da Table: texto com número dentro, badge pelo texto e link pelo rótulo", () => {
+    const colunas = [{ key: "s", label: "S" }, { key: "b", label: "B", format: "badge" as const }, { key: "l", label: "L", format: "link" as const }];
+    const ordem = (chave: string, rows: Record<string, unknown>[]) => sortRows(rows, { key: chave }, colunas).map((row) => row[chave]);
+    expect(ordem("s", [{ s: "S10" }, { s: "S2" }, { s: "S1" }])).toEqual(["S1", "S2", "S10"]);
+    expect(ordem("b", [{ b: { text: "B", tone: "info" } }, { b: "A" }, { b: null }])).toEqual(["A", { text: "B", tone: "info" }, null]);
+    expect(ordem("l", [{ l: { label: "Zé", href: "x" } }, { l: { label: "Ana", href: "y" } }]).map((v) => (v as { label: string }).label)).toEqual(["Ana", "Zé"]);
   });
 });
