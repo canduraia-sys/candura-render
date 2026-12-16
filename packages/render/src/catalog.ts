@@ -21,14 +21,15 @@ import { WeekGrid } from "./components/WeekGrid";
 /** Os componentes de dados do Candura (os do Basic vêm do `basicCatalog`). */
 export const canduraComponents = [Chart, Table, Stat, Badge, Timeline, WeekGrid, Markdown, Link, ParamBar] as const;
 
-/** O tema mínimo do perfil (Q9): o mesmo esquema do `catalog.json#/$defs/theme`. */
-export const ThemeSchema = z
-  .object({
-    primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-    surfaceColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-    radius: z.enum(["none", "sm", "md", "lg"]).optional(),
-  })
-  .strict();
+/**
+ * O tema mínimo do perfil (Q9): os campos do `catalog.json#/$defs/theme`. Lá o esquema é fechado, e o servidor recusa o
+ * campo que não conhece; aqui ele é ignorado, porque pode vir de um servidor mais novo que este app.
+ */
+export const ThemeSchema = z.object({
+  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  surfaceColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  radius: z.enum(["none", "sm", "md", "lg"]).optional(),
+});
 export type CanduraTheme = z.infer<typeof ThemeSchema>;
 
 export const canduraCatalog = new Catalog<ReactCatalogComponent>(

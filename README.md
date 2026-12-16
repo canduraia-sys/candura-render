@@ -19,6 +19,8 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - O renderizador declara os catálogos que entende (`X-A2UI-Catalogs`); sem catálogo comum, o SDK responde 406.
 - A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada.
 - A view nunca traz cor nem CSS: tons semânticos e o tema mínimo (`primaryColor`, `surfaceColor`, `radius`) do `createSurface`.
+- O servidor pode ser mais novo que o app: o campo do tema que o app não conhece é ignorado, e a surface que não se
+  desenha mostra a falha com o botão "Tentar de novo", e não a tela em branco.
 
 ## O app web (base `/app/`)
 
