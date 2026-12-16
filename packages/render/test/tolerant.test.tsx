@@ -1,10 +1,11 @@
 // O cliente diante de um servidor mais novo: o campo do tema que ele não conhece é ignorado, e a surface que não se
-// desenha mostra a falha com o botão, e nunca a tela em branco.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// desenha mostra a falha com o botão que recarrega a página, e nunca a tela em branco.
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CANDURA_V1, CanduraSurface, CanduraView, CanduraViewError, ThemeSchema } from "../src";
 
 const FALHA = "Não foi possível abrir esta tela agora.";
+const NAO_DESENHADA = "Não foi possível mostrar esta tela. Atualize a página para abri-la de novo.";
 const mensagens = (theme: Record<string, unknown>, text = "Painel aberto") => [
   { version: "v0.9.1", createSurface: { surfaceId: "s", catalogId: CANDURA_V1, theme } },
   { version: "v0.9.1", updateComponents: { surfaceId: "s", components: [{ id: "root", component: "Badge", text }] } },
@@ -42,22 +43,24 @@ describe("o tema de um servidor mais novo", () => {
 });
 
 describe("a surface que não se desenha", () => {
-  it("mostra a falha com o botão em foco, e o botão pede a view de novo", async () => {
-    const { container, fetch } = abrir("/v/1", QUEBRADA, mensagens({}));
-    const botao = await screen.findByRole("button", { name: "Tentar de novo" });
-    expect(screen.getByRole("alert").textContent).toBe(FALHA);
-    expect(document.activeElement).toBe(botao);
-    fireEvent.click(botao);
-    await waitFor(() => expect(container.textContent).toContain("Painel aberto"));
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(fetch).toHaveBeenCalledTimes(2);
+  const RECARREGAR = "Atualizar a página";
+  const recarregar = vi.fn();
+  beforeEach(() => void vi.stubGlobal("location", { href: "http://localhost/", reload: recarregar }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    recarregar.mockReset();
   });
 
-  it("quebrada de novo, mostra a falha de novo", async () => {
+  it("oferece recarregar a página, que traz o app novo, e não o mesmo pedido", async () => {
     const { fetch } = abrir("/v/1", QUEBRADA);
-    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
-    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+    const botao = await screen.findByRole("button");
+    expect(botao.textContent).toBe(RECARREGAR);
+    expect(document.activeElement).toBe(botao);
+    expect(screen.getByRole("alert").textContent).toBe(NAO_DESENHADA);
+    expect(recarregar).not.toHaveBeenCalled(); // só a pessoa recarrega: sozinha, seria um laço
+    fireEvent.click(botao);
+    expect(recarregar).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(1);
   });
 
   it("a view seguinte não herda a falha", async () => {
@@ -68,9 +71,17 @@ describe("a surface que não se desenha", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("sem o renderError, o botão também vem", async () => {
-    const fetch = vi.fn(async () => resposta(QUEBRADA));
-    render(<CanduraView url="/v/1" fetch={fetch as never} />);
-    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  it("depois de uma espera, não diz que a tela abriu", async () => {
+    const espera = () => new Response("{}", { status: 503, headers: { "retry-after": "2" } });
+    const fetch = vi.fn(async () => (fetch.mock.calls.length === 1 ? espera() : resposta(QUEBRADA)));
+    vi.useFakeTimers();
+    try {
+      render(<CanduraView url="/v/1" fetch={fetch as never} />);
+      await act(() => vi.advanceTimersByTimeAsync(2_000));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(screen.getByRole("alert").textContent).toBe(NAO_DESENHADA);
+    expect(screen.getByRole("status").textContent).toBe("");
   });
 });

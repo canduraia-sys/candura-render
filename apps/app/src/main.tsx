@@ -14,17 +14,17 @@ const BASE = import.meta.env.BASE_URL;
 /**
  * Os erros da rota de view, sempre com texto fixo (nunca o `detail` do servidor nem a mensagem do `fetch`). O 404 é a
  * página fixa, sem distinguir o motivo (a view que não existe, o link vencido ou já usado, a sessão que falta ou não
- * pode ver a tela: o SDK responde o mesmo 404 indistinto); o 400 (parâmetro que não vale, pela `ParamBar`) e o 406
- * (catálogo que o app não desenha) têm uma frase curta; o resto (5xx, a falha de rede, a espera pelos dados que passou
- * do limite) é "tente de novo", com o botão. A espera em si, o 503 com `Retry-After`, é do `CanduraView`. O app não
- * guarda nada em `localStorage` nem em `sessionStorage`: a sessão é o cookie `HttpOnly` do SDK.
+ * pode ver a tela: o SDK responde o mesmo 404 indistinto); o 400 (o valor que não vale, com a `ParamBar` ainda na
+ * tela) e o 406 (catálogo que o app não desenha) têm uma frase curta, sem botão; o resto (5xx, a falha de rede, a
+ * espera pelos dados que passou do limite) é "tente de novo", com o botão. A espera em si, o 503 com `Retry-After`, é do
+ * `CanduraView`. O app não guarda nada em `localStorage` nem em `sessionStorage`: a sessão é o cookie `HttpOnly` do SDK.
  */
 const UNAVAILABLE_TITLE = "Esta tela não está disponível.";
 const UNAVAILABLE_HINT = "Peça o link de novo na conversa.";
 const UNAVAILABLE = `${UNAVAILABLE_TITLE} ${UNAVAILABLE_HINT}`;
 const BY_STATUS: Record<number, string> = {
   404: UNAVAILABLE,
-  400: "Os parâmetros desta tela não valem. Ajuste e tente de novo.",
+  400: "Os valores escolhidos não valem nesta tela. Ajuste e tente de novo.",
   406: "Este app não sabe desenhar esta tela.",
 };
 const RETRY = "Não foi possível abrir esta tela agora. Tente de novo em instantes.";

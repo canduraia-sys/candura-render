@@ -20,7 +20,7 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada.
 - A view nunca traz cor nem CSS: tons semânticos e o tema mínimo (`primaryColor`, `surfaceColor`, `radius`) do `createSurface`.
 - O servidor pode ser mais novo que o app: o campo do tema que o app não conhece é ignorado, e a surface que não se
-  desenha mostra a falha com o botão "Tentar de novo", e não a tela em branco.
+  desenha mostra a falha com o botão "Atualizar a página", que traz o app mais novo, e não a tela em branco.
 
 ## O app web (base `/app/`)
 
@@ -41,14 +41,18 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
   `localStorage` nem em `sessionStorage`.
 - O 404 da API mostra a página fixa, centrada: o título "Esta tela não está disponível." e o subtítulo "Peça o link de
   novo na conversa.", sem distinguir o motivo (o SDK responde o mesmo 404 para a view que não existe, o link vencido e a
-  sessão que falta). O 400 e o 406 mostram uma frase curta. O resto (5xx, falha de rede) mostra "Não foi possível abrir
-  esta tela agora. Tente de novo em instantes.", com o botão "Tentar de novo". O texto do servidor não aparece.
+  sessão que falta). O 400 e o 406 mostram uma frase curta; no 400, a tela anterior continua, com a `ParamBar`, para a
+  pessoa ajustar os valores. O resto (5xx, falha de rede) mostra "Não foi possível abrir esta tela agora. Tente de novo em
+  instantes.", com o botão "Tentar de novo". O texto do servidor não aparece.
 - **A espera pelos dados.** O 503 com `Retry-After: <segundos inteiros>` é o servidor ainda preparando os dados, e não
   uma falha: a tela avisa ("Estamos preparando os dados desta tela.") e repete o GET sozinha depois do tempo pedido, de
   no mínimo 2 s e no máximo 60 s. Com 10 minutos ao todo, contado o tempo das respostas, ela desiste e mostra o erro com
-  o botão, que recomeça a conta. A página oculta não repete, e esse tempo não conta; sair da tela ou trocar de view
-  cancela. O 503 sem o cabeçalho, ou com uma data nele, é uma falha comum, sem repetição. Numa API de outra origem, o
-  navegador só mostra o cabeçalho com `Access-Control-Expose-Headers: Retry-After`.
+  o botão, que recomeça a conta. A página oculta não repete, e esse tempo não conta, nem com um pedido no ar; sair da tela
+  ou trocar de view cancela. Já à espera, a falha de rede não a encerra: o pedido se repete em 5 s, e só a quarta falha de
+  rede seguida mostra o erro (no celular, sair para a conversa derruba a conexão da página). Aberta a tela depois da
+  espera, o leitor de tela ouve "A tela abriu.". O 503 sem o cabeçalho, ou com uma data nele, é uma falha comum, sem
+  repetição. Numa API de outra origem, o navegador só mostra o cabeçalho com
+  `Access-Control-Expose-Headers: Retry-After`.
 - O nome do produto no cabeçalho ("Candura <produto>") vem do `VITE_CANDURA_PRODUCT`, lido no **build** (padrão:
   `µSaaS`). A aplicação o passa ao construir o app (a Neurodiv: `VITE_CANDURA_PRODUCT=Neurodiv pnpm --filter
   "@candura/a2ui-app..." build`); o core usa a chave `CANDURA_PRODUCT_NAME` na barra da página do link de entrada.

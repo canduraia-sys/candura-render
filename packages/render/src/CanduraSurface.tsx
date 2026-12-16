@@ -7,9 +7,9 @@ import { A2uiSurface, type ReactCatalogComponent } from "@a2ui/react/v0_9";
 import { MessageProcessor } from "@a2ui/web_core/v0_9";
 import { canduraCatalog, type CanduraTheme } from "./catalog";
 import { RenderContext, type ParamValues } from "./context";
-import { withQuery, type FetchOptions } from "./client";
+import { ViewRequestError, withQuery, type FetchOptions } from "./client";
 import { themeStyle } from "./theme";
-import { CanduraViewError, ViewOpening } from "./ViewMessages";
+import { CanduraViewError, ViewNotDrawn, ViewOpening } from "./ViewMessages";
 import { useViewSurface } from "./view-request";
 
 type Message = Record<string, unknown>;
@@ -42,24 +42,27 @@ export function CanduraSurface({ messages, allowedOrigins = [], onParams }: Cand
 
 interface SurfaceBoundaryProps {
   messages: readonly Message[];
-  renderFailure: (error: Error) => ReactNode;
+  onFailure: () => void;
   children: ReactNode;
 }
 
 /**
  * A surface que não se desenha (o que um servidor mais novo mandou e este app não entende) mostra a falha, e não a tela em
- * branco. Com mensagens novas, tenta desenhar de novo.
+ * branco, e avisa pelo `onFailure`. Com mensagens novas, tenta desenhar de novo.
  */
-class SurfaceBoundary extends Component<SurfaceBoundaryProps, { error?: Error }> {
-  override state: { error?: Error } = {};
-  static getDerivedStateFromError(error: Error) {
-    return { error };
+class SurfaceBoundary extends Component<SurfaceBoundaryProps, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onFailure();
   }
   override componentDidUpdate(previous: SurfaceBoundaryProps) {
-    if (this.state.error && previous.messages !== this.props.messages) this.setState({ error: undefined });
+    if (this.state.failed && previous.messages !== this.props.messages) this.setState({ failed: false });
   }
   override render() {
-    return this.state.error ? this.props.renderFailure(this.state.error) : this.props.children;
+    return this.state.failed ? <ViewNotDrawn /> : this.props.children;
   }
 }
 
@@ -68,35 +71,51 @@ export interface CanduraViewProps extends FetchOptions {
   url: string;
   allowedOrigins?: readonly string[];
   /**
-   * O que mostrar quando o GET falha (o primeiro ou o da `ParamBar`), quando a espera pelos dados passa do limite ou
-   * quando a surface recebida não se desenha; `undefined` ou `null` (ou sem a prop) mostra a mensagem do erro com o botão. O `retry` pede a view de novo: passe-o ao
-   * `CanduraViewError`. O app mostra o 404 (`ViewRequestError` com `status` 404) como página fixa, sem distinguir o motivo.
+   * O que mostrar quando o GET falha (o primeiro ou o da `ParamBar`) ou quando a espera pelos dados passa do limite;
+   * `undefined` ou `null` (ou sem a prop) mostra a mensagem do erro com o botão. O `retry` pede a view de novo: passe-o ao
+   * `CanduraViewError`. O app mostra o 404 (`ViewRequestError` com `status` 404) como página fixa, sem distinguir o
+   * motivo. No 400, os valores que não valem, a surface anterior continua na tela, com a `ParamBar`, para a pessoa
+   * ajustar: mostre só o texto, sem o botão, que repetiria os mesmos valores.
    */
   renderError?: (error: Error, retry: () => void) => ReactNode;
 }
 
 /**
  * Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor). O 503 com
- * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`).
+ * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`). A surface
+ * recebida que não se desenha oferece recarregar a página.
  */
 export function CanduraView({ url, allowedOrigins, renderError, ...fetchOptions }: CanduraViewProps) {
   const [current, setCurrent] = useState(url);
   useEffect(() => setCurrent(url), [url]);
   const { status, response, retry } = useViewSurface(current, fetchOptions);
 
+  const [undrawn, setUndrawn] = useState<readonly Message[]>();
+
   const failed = status.kind === "failed" ? status.error : undefined;
+  const refused = failed instanceof ViewRequestError && failed.status === 400;
   const opening = status.kind === "waiting" || (status.kind === "loading" && !response) ? status.kind : undefined;
-  const open = !failed && !opening ? response : undefined;
-  const failure = (error: Error) => renderError?.(error, retry) ?? <CanduraViewError onRetry={retry}>{error.message}</CanduraViewError>;
+  const open = !opening && (!failed || refused) ? response : undefined;
+  const opened = status.kind === "opened" && undrawn !== response?.messages ? status.kind : undefined;
   return (
     <>
-      <ViewOpening kind={opening} />
-      {failed && failure(failed)}
+      <ViewOpening kind={opening ?? opened} />
+      {failed && (renderError?.(failed, retry) ?? <RequestFailure error={failed} onRetry={refused ? undefined : retry} />)}
       {open && (
-        <SurfaceBoundary messages={open.messages} renderFailure={failure}>
+        <SurfaceBoundary messages={open.messages} onFailure={() => setUndrawn(open.messages)}>
           <CanduraSurface messages={open.messages} allowedOrigins={allowedOrigins} onParams={(params) => setCurrent(withQuery(current, params))} />
         </SurfaceBoundary>
       )}
     </>
+  );
+}
+
+/** A falha do pedido sem o `renderError` do app: a mensagem do erro, com o botão quando pedir de novo pode resolver. */
+function RequestFailure({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+  if (onRetry) return <CanduraViewError onRetry={onRetry}>{error.message}</CanduraViewError>;
+  return (
+    <p className="cd-error" role="alert">
+      {error.message}
+    </p>
   );
 }
