@@ -13,13 +13,23 @@ export interface SurfaceResponse {
   messages: Record<string, unknown>[];
 }
 
+/**
+ * A resposta não 2xx da rota. `retryAfterS` só existe na espera: o 503 com `Retry-After` em segundos inteiros, de quem
+ * ainda prepara os dados. O 503 sem ele, ou com a data que o HTTP também admite, é uma falha comum.
+ */
 export class ViewRequestError extends Error {
   constructor(
     readonly status: number,
     detail: string,
+    readonly retryAfterS?: number,
   ) {
     super(`A view não pôde ser aberta (${status}): ${detail}`);
   }
+}
+
+function retryAfterOf(response: Response): number | undefined {
+  const value = response.headers.get("retry-after");
+  return response.status === 503 && value !== null && /^\d+$/.test(value) ? Number(value) : undefined;
 }
 
 /** `url` com os parâmetros na query (vazios saem; os demais da query original ficam). */
@@ -56,7 +66,7 @@ export async function fetchSurface(url: string, options: FetchOptions = {}): Pro
     } catch {
       // corpo não JSON: fica o status
     }
-    throw new ViewRequestError(response.status, detail);
+    throw new ViewRequestError(response.status, detail, retryAfterOf(response));
   }
   return (await response.json()) as SurfaceResponse;
 }

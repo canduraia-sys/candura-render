@@ -9,7 +9,7 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | `apps/viewer` | View Viewer (página única): fonte colada, URI do registry ou endpoint, com dados simulados pelo SDK (`POST /candura/v1/a2ui/preview`); abas de mensagens, modelo e problemas. Servido pelo frontend em `/candura/v1/a2ui/viewer` (nginx, alvo `dev` do `Dockerfile.frontend` do `candura-core`); em desenvolvimento, `pnpm --filter @candura/a2ui-viewer dev` (porta 5174, proxy de `/candura`). |
 | `apps/app` | App web mínimo, com a base `/app/`: alvo dos links de view (o `public_url` do perfil `shadcn`) e dos testes. As rotas estão em [O app web](#o-app-web-base-app). |
 | `tests/visual` | Playwright (desktop e celular) sobre `catalog/candura/v1/examples/*.json`. |
-| `tests/e2e` | Playwright contra servidores do `candura-core`: o painel do BodyStrength (`admin_bodystrength.spec.ts`) e a tela com identidade na origem do serviço (`identity_view.spec.ts`). |
+| `tests/e2e` | Playwright contra servidores do `candura-core`: o painel do BodyStrength (`admin_bodystrength.spec.ts`), a tela com identidade na origem do serviço (`identity_view.spec.ts`) e a espera pelos dados e as falhas, sob a CSP do serviço, com as respostas da API simuladas (`view_wait.spec.ts`). |
 | `catalog/candura/v1` | Cópia do catálogo do SDK (`catalog.json`, `rules.txt`, `examples/`). **Não edite aqui.** |
 
 ## Contrato com o SDK
@@ -39,7 +39,14 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
   `localStorage` nem em `sessionStorage`.
 - O 404 da API mostra a página fixa, centrada: o título "Esta tela não está disponível." e o subtítulo "Peça o link de
   novo na conversa.", sem distinguir o motivo (o SDK responde o mesmo 404 para a view que não existe, o link vencido e a
-  sessão que falta). Os demais erros mostram a mensagem.
+  sessão que falta). O 400 e o 406 mostram uma frase curta. O resto (5xx, falha de rede) mostra "Não foi possível abrir
+  esta tela agora. Tente de novo em instantes.", com o botão "Tentar de novo". O texto do servidor não aparece.
+- **A espera pelos dados.** O 503 com `Retry-After: <segundos inteiros>` é o servidor ainda preparando os dados, e não
+  uma falha: a tela avisa ("Estamos preparando os dados desta tela.") e repete o GET sozinha depois do tempo pedido, de
+  no mínimo 2 s e no máximo 60 s. Com 10 minutos ao todo, contado o tempo das respostas, ela desiste e mostra o erro com
+  o botão, que recomeça a conta. A página oculta não repete, e esse tempo não conta; sair da tela ou trocar de view
+  cancela. O 503 sem o cabeçalho, ou com uma data nele, é uma falha comum, sem repetição. Numa API de outra origem, o
+  navegador só mostra o cabeçalho com `Access-Control-Expose-Headers: Retry-After`.
 - O nome do produto no cabeçalho ("Candura <produto>") vem do `VITE_CANDURA_PRODUCT`, lido no **build** (padrão:
   `µSaaS`). A aplicação o passa ao construir o app (a Neurodiv: `VITE_CANDURA_PRODUCT=Neurodiv pnpm --filter
   "@candura/a2ui-app..." build`); o core usa a chave `CANDURA_PRODUCT_NAME` na barra da página do link de entrada.

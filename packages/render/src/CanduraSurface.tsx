@@ -7,8 +7,10 @@ import { A2uiSurface, type ReactCatalogComponent } from "@a2ui/react/v0_9";
 import { MessageProcessor } from "@a2ui/web_core/v0_9";
 import { canduraCatalog, type CanduraTheme } from "./catalog";
 import { RenderContext, type ParamValues } from "./context";
-import { fetchSurface, withQuery, type FetchOptions, type SurfaceResponse } from "./client";
+import { withQuery, type FetchOptions } from "./client";
 import { themeStyle } from "./theme";
+import { CanduraViewError, ViewOpening } from "./ViewMessages";
+import { useViewSurface } from "./view-request";
 
 type Message = Record<string, unknown>;
 
@@ -43,29 +45,30 @@ export interface CanduraViewProps extends FetchOptions {
   url: string;
   allowedOrigins?: readonly string[];
   /**
-   * O que mostrar quando o GET falha (o primeiro ou o da `ParamBar`); `undefined` ou `null` (ou sem a prop) mostra a mensagem
-   * do erro. O app mostra o 404 (`ViewRequestError` com `status` 404) como página fixa, sem distinguir o motivo.
+   * O que mostrar quando o GET falha (o primeiro ou o da `ParamBar`), ou quando a espera pelos dados passa do limite;
+   * `undefined` ou `null` (ou sem a prop) mostra a mensagem do erro com o botão. O `retry` pede a view de novo: passe-o ao
+   * `CanduraViewError`. O app mostra o 404 (`ViewRequestError` com `status` 404) como página fixa, sem distinguir o motivo.
    */
-  renderError?: (error: Error) => ReactNode;
+  renderError?: (error: Error, retry: () => void) => ReactNode;
 }
 
-/** Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor). */
+/**
+ * Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor). O 503 com
+ * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`).
+ */
 export function CanduraView({ url, allowedOrigins, renderError, ...fetchOptions }: CanduraViewProps) {
   const [current, setCurrent] = useState(url);
-  const [response, setResponse] = useState<SurfaceResponse>();
-  const [error, setError] = useState<Error>();
   useEffect(() => setCurrent(url), [url]);
-  useEffect(() => {
-    let alive = true;
-    fetchSurface(current, fetchOptions)
-      .then((body) => alive && (setResponse(body), setError(undefined)))
-      .catch((failure: Error) => alive && setError(failure));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [current]);
-  if (error) return renderError?.(error) ?? <p className="cd-error" role="alert">{error.message}</p>;
-  if (!response) return <p className="cd-loading">Carregando…</p>;
-  return <CanduraSurface messages={response.messages} allowedOrigins={allowedOrigins} onParams={(params) => setCurrent(withQuery(current, params))} />;
+  const { status, response, retry } = useViewSurface(current, fetchOptions);
+
+  const failed = status.kind === "failed" ? status.error : undefined;
+  const opening = status.kind === "waiting" || (status.kind === "loading" && !response) ? status.kind : undefined;
+  const open = !failed && !opening ? response : undefined;
+  return (
+    <>
+      <ViewOpening kind={opening} />
+      {failed && (renderError?.(failed, retry) ?? <CanduraViewError onRetry={retry}>{failed.message}</CanduraViewError>)}
+      {open && <CanduraSurface messages={open.messages} allowedOrigins={allowedOrigins} onParams={(params) => setCurrent(withQuery(current, params))} />}
+    </>
+  );
 }

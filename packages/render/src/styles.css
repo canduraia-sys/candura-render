@@ -170,6 +170,18 @@
 .cd-empty, .cd-loading { color: var(--cd-muted); }
 .cd-error { color: var(--cd-tone-danger); }
 
+/* Antes de a view abrir (`ViewMessages.tsx`): fora da surface, sem os tokens dela, e por isso com as cores da paleta. */
+.cd-opening, .cd-view-error { color: #433430; line-height: 1.6; }
+.cd-opening-title { margin: 0 0 0.25rem; font-size: 1.25rem; font-weight: 700; }
+.cd-opening-hint { margin: 0; }
+.cd-view-error .cd-error { margin: 0 0 1rem; color: #c2410c; }
+.cd-retry {
+  border: 1px solid #8a6f68; border-radius: 8px; padding: 0.5rem 1.25rem; background: #ffffff; color: #433430;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.cd-retry:hover { background: #fce4de; }
+.cd-retry:focus-visible { outline: 3px solid #c4554a; outline-offset: 2px; }
+
 /* Barra do topo das páginas de view (`CanduraAppHeader`): coral escuro com a linha coral, texto claro. */
 .cd-app-header {
   color-scheme: light;
