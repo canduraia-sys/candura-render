@@ -1,7 +1,7 @@
 /**
  * Ponta a ponta da tela com identidade (CA-A2UI-24-06), contra o servidor de teste do core
  * (`candura.core.tests.fixtures.identity_e2e_server`): `identity=` e o build do app servido **na mesma origem**, em
- * `localhost`. O link de entrada abre a página do `enter` (o `GET` não consome); o clique em "Entrar" (o `POST`)
+ * `localhost`. O link de entrada abre a página do `enter` (o `GET` não consome), que se envia sozinha (o `POST`):
  * consome o link, grava o cookie `candura_session` e leva a `/app/views?uri=…`, que desenha a view com o
  * `GET /candura/v1/views?uri=…` e o cookie; a `ParamBar` refaz o GET com a query alterada e o cookie; sem a sessão, o
  * 404 indistinto vira a página fixa. Nada fica em `localStorage` nem em `sessionStorage`, e a CSP do serviço
@@ -14,7 +14,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { IDENTIDADE_JSON } from "./playwright.config";
 
 const EXEMPLOS = readdirSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../catalog/candura/v1/examples"))
@@ -28,8 +28,8 @@ declare global {
   }
 }
 
-/** Antes de cada documento da página (ou do contexto), a lista das violações da CSP (`securitypolicyviolation`). */
-async function vigiarCsp(alvo: Page | BrowserContext): Promise<void> {
+/** Antes de cada documento da página, a lista das violações da CSP (`securitypolicyviolation`). */
+async function vigiarCsp(alvo: Page): Promise<void> {
   await alvo.addInitScript(() => {
     window.__violacoesCsp = [];
     document.addEventListener("securitypolicyviolation", (evento) =>
@@ -87,17 +87,13 @@ async function armazenamentoVazio(page: Page): Promise<void> {
   expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0]);
 }
 
-/** Abre o link de entrada (a página, sem cookie) e clica em "Entrar"; volta quando o app está na URL. */
+/** Abre o link de entrada, cuja página se envia sozinha, sem toque; volta quando o app está na URL. */
 async function entrar(page: Page, entrada: string): Promise<void> {
   await page.goto(entrada);
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
-  await semViolacoes(page); // a página do `enter`, com a CSP dela (`default-src 'none'`)
-  expect(await page.context().cookies()).toEqual([]); // o GET não consome nem grava sessão
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/app/views");
 }
 
-test("o link do enter abre a página; o clique em Entrar grava o cookie, e /app/views?uri= desenha a view", async ({ page }) => {
+test("o link do enter grava o cookie sem toque, e /app/views?uri= desenha a view", async ({ page }) => {
   const { origin, app, tenant } = identidade();
   const erros = semErros(page);
   const api = page.waitForRequest((r) => r.url().startsWith(`${origin}/candura/v1/views?uri=`));
@@ -140,8 +136,8 @@ test("a ParamBar refaz o GET com a query alterada e o cookie", async ({ page }) 
   expect(erros).toEqual([]);
 });
 
-test("o 404 mostra a página fixa: sem a sessão e com o link já usado", async ({ page, browser }) => {
-  const { origin, app, tenant } = identidade();
+test("o 404 mostra a página fixa: sem a sessão e com o link já usado (pelo botão, num navegador sem script)", async ({ page, browser }) => {
+  const { origin, app } = identidade();
   const erros = semErros(page);
 
   // Sem a sessão: o app abre (público, com a CSP do serviço) e a API responde o 404 indistinto.
@@ -151,14 +147,19 @@ test("o 404 mostra a página fixa: sem a sessão e com o link já usado", async 
   await expect(page.getByText("Ficha s1")).toHaveCount(0);
   await semViolacoes(page);
 
-  // O link já usado: o dono entra noutro navegador; aqui, o mesmo link redireciona ao app sem cookie.
+  // O link já usado: o dono entra noutro navegador, que não roda script, pelo botão; aqui, o mesmo link redireciona ao
+  // app sem cookie.
   const entrada = link(2);
-  const dono = await browser.newContext();
-  await vigiarCsp(dono);
+  const dono = await browser.newContext({ javaScriptEnabled: false });
   try {
     const paginaDoDono = await dono.newPage();
-    await entrar(paginaDoDono, entrada);
-    await expect(paginaDoDono.getByText(`Ficha s1 (4 semanas) em ${tenant}`)).toBeVisible();
+    await paginaDoDono.goto(entrada);
+    const botao = paginaDoDono.getByRole("button", { name: "Entrar", exact: true });
+    await expect(botao).toBeVisible();
+    expect(await dono.cookies()).toEqual([]); // o GET não consome nem grava sessão
+    await botao.click();
+    await paginaDoDono.waitForURL(`${origin}${app}`);
+    expect((await dono.cookies()).map((c) => c.name)).toContain(SESSAO);
   } finally {
     await dono.close();
   }

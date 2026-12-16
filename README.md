@@ -52,8 +52,9 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
 - O nome do produto no cabeçalho ("Candura <produto>") vem do `VITE_CANDURA_PRODUCT`, lido no **build** (padrão:
   `µSaaS`). A aplicação o passa ao construir o app (a Neurodiv: `VITE_CANDURA_PRODUCT=Neurodiv pnpm --filter
   "@candura/a2ui-app..." build`); o core usa a chave `CANDURA_PRODUCT_NAME` na barra da página do link de entrada.
-- O link de entrada do chat (`/candura/v1/identity/enter?t=…&next=…`) é do SDK: a página dele tem o botão "Entrar", e
-  o clique grava o cookie e leva a `/app/views?uri=…`.
+- O link de entrada do chat (`/candura/v1/identity/enter?t=…&next=…`) é do SDK: a página dele se envia sozinha, grava o
+  cookie e leva a `/app/views?uri=…`. O botão "Entrar" é só a alternativa, para quando ela não pode se enviar (sem
+  script, ou aberta por outro site).
 - **A CSP do serviço é `default-src 'self'`**, sem exceção: nada de folha nem fonte de terceiros e nada de `<style>`,
   `style=` ou script inline no `index.html`. A Inter vai no build (`apps/app/src/fonts`, SIL OFL 1.1) e o estilo da
   página, em `apps/app/src/app.css`; nenhum asset vira `data:` (`assetsInlineLimit: 0`). A CSP recusa o **atributo**
