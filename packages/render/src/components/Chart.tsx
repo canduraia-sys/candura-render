@@ -1,6 +1,7 @@
 import {
-  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Label, Legend, Line, LineChart, Pie, PieChart, PolarAngleAxis,
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Dot, Label, Legend, Line, LineChart, Pie, PieChart, PolarAngleAxis,
   PolarGrid, Radar, RadarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  type DotItemDotProps,
 } from "recharts";
 import { createComponentImplementation } from "@a2ui/react/v0_9";
 import { formatDate, formatValue, type ValueFormat } from "../format";
@@ -42,6 +43,16 @@ export function seriesOf(y: unknown, rows: Row[], x: string, labels?: unknown): 
     label: spec.label ?? named(spec.key),
     color: spec.tone ? chartColor(toneOf(spec.tone)) : seriesColor(index),
   }));
+}
+
+/**
+ * A linha não marca os pontos, menos o que está sozinho: o traço precisa de dois, e sem a marca ele sumiria. Sozinho é o
+ * que tem os dois vizinhos nulos ou inexistentes. Com o `connectNulls`, o traço atravessa os nulos, e só o ponto único da
+ * série fica sozinho.
+ */
+function isolatedDot({ points, ...dot }: DotItemDotProps, connectNulls: boolean | undefined) {
+  const others = connectNulls ? points.filter((_, index) => index !== dot.index) : [points[dot.index - 1], points[dot.index + 1]];
+  return others.some((point) => point?.value !== null && point?.value !== undefined) ? null : <Dot key={dot.index} {...dot} />;
 }
 
 /** Gráfico do catálogo (linha, área, barras, barras horizontais, pizza, radar) sobre o Recharts. */
@@ -142,7 +153,7 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
           <YAxis tickFormatter={tick} domain={domain} width={axisWidth} {...AXIS} />
           <Tooltip formatter={tick} labelFormatter={xTick} {...tooltip} />
           {series.map((s) => (
-            <Line isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} connectNulls={props.connectNulls} dot={false} />
+            <Line isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} connectNulls={props.connectNulls} dot={(point) => isolatedDot(point, props.connectNulls)} />
           ))}
           {guide}
           {legend}
