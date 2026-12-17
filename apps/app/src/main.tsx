@@ -2,12 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { CanduraAppHeader, CanduraSurface, CanduraView, CanduraViewError, ViewRequestError } from "@candura/a2ui-render-shadcn";
 import "@candura/a2ui-render-shadcn/styles.css";
+import logo from "virtual:candura-logo";
 import "./app.css";
 import { routeOf } from "./routes";
 
 const examples = import.meta.glob<{ default: Record<string, unknown>[] }>("../../../catalog/candura/v1/examples/*.json", { eager: true });
 const ORIGINS = [window.location.origin];
-/** O nome depois de "Candura" no cabeçalho: o `VITE_CANDURA_PRODUCT` do build (vazio ou ausente: o padrão do cabeçalho). */
+/** O nome no cabeçalho: o `VITE_CANDURA_PRODUCT` do build (vazio ou ausente: o padrão). O `logo` é o do `VITE_CANDURA_LOGO`. */
 const PRODUCT = import.meta.env.VITE_CANDURA_PRODUCT || undefined;
 const BASE = import.meta.env.BASE_URL;
 
@@ -61,7 +62,7 @@ function App() {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <div className="cd-page">
-      <CanduraAppHeader product={PRODUCT} homeHref={BASE} />
+      <CanduraAppHeader product={PRODUCT} logo={logo} homeHref={BASE} />
       <main className="cd-page-main">
         <App />
       </main>

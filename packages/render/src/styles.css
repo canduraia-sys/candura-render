@@ -220,6 +220,12 @@
 .cd-app-divider { width: 1px; height: 2rem; background: rgb(255 255 255 / 0.22); }
 .cd-app-title { margin: 0; font-size: 1.25rem; font-weight: 800; letter-spacing: -0.01em; color: #ffffff; }
 .cd-app-product { color: #ffc2b8; }
+/* Com o logo do produto (`CanduraAppHeader logo`): sem a faixa, o logo e o nome sobre o fundo da página. O espaço à direita
+   é o das formas do `Hero`, que sobem até o topo. */
+.cd-app-header-own { background: transparent; border-bottom: 0; box-shadow: none; }
+.cd-app-header-own .cd-app-brand { color: #433430; max-width: calc(100% - 7rem); }
+.cd-app-logo { width: 36px; height: 36px; flex: none; object-fit: contain; border-radius: 10px; background: #ffffff; box-shadow: 0 4px 14px -6px rgb(67 52 48 / 0.35); }
+.cd-app-name { font-size: 1.0625rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 
 /* Página que hospeda uma surface (app web, moldura do viewer): fundo creme e coluna centrada. */
 .cd-page { background: #fff9f8; min-height: 100%; }
