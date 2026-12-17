@@ -1,0 +1,32 @@
+[
+  {"version": "v0.9.1", "createSurface": {"surfaceId": "example-panel", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "sans"}}},
+  {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-panel", "components": [
+    {"id": "root", "component": "Column", "children": ["topo", "kpis", "p_pendentes", "p_avisos", "p_convite"]},
+    {"id": "topo", "component": "Hero", "size": "page", "eyebrow": {"text": {"path": "/periodo/rotulo"}, "tone": {"path": "/periodo/tom"}}, "title": {"path": "/saudacao"}, "titleAccent": {"path": "/nome"}, "subtitle": "O que espera você nesta semana."},
+    {"id": "kpis", "component": "Row", "children": ["k_cota", "k_alunos"]},
+    {"id": "k_cota", "component": "Stat", "label": "Cota do mês", "value": {"path": "/cota/texto"}, "format": "text", "emphasis": "solid", "progress": {"path": "/cota/fracao"}, "caption": "Renova no dia 1"},
+    {"id": "k_alunos", "component": "Stat", "label": "Alunos", "value": {"path": "/alunos"}, "emphasis": "plain"},
+    {"id": "p_pendentes", "component": "Panel", "title": "Esperando você", "tone": "warning", "child": "t_pendentes", "showWhen": {"path": "/pendentes"}},
+    {"id": "t_pendentes", "component": "Table", "rows": {"path": "/pendentes"}, "columns": [
+      {"key": "dia", "label": "Dia", "format": "date", "role": "leading"},
+      {"key": "aluno", "label": "Aluno", "role": "title"},
+      {"key": "treino", "label": "Treino", "role": "detail"},
+      {"key": "estado", "label": "Estado", "format": "badge", "role": "badge"},
+      {"key": "nota", "label": "Nota", "role": "quote"},
+      {"key": "abrir", "label": "", "format": "link", "role": "action"}
+    ]},
+    {"id": "p_avisos", "component": "Panel", "title": "Avisos", "tone": {"path": "/avisos/tom"}, "child": "m_avisos", "showWhen": {"path": "/avisos/texto"}},
+    {"id": "m_avisos", "component": "Markdown", "text": {"path": "/avisos/texto"}},
+    {"id": "p_convite", "component": "Panel", "decorated": true, "child": "l_convite"},
+    {"id": "l_convite", "component": "Link", "label": "Conheça o painel", "description": "O que cada número quer dizer", "variant": "card", "href": "https://candura.dev/guia/painel"}
+  ]}},
+  {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-panel", "path": "/", "value": {
+    "periodo": {"rotulo": "05/10 a 11/10", "tom": "info"}, "saudacao": "Olá,", "nome": "Ana", "alunos": 12,
+    "cota": {"texto": "32 de 50", "fracao": 0.64},
+    "pendentes": [
+      {"dia": "2026-10-08", "aluno": "Bruno", "treino": "Treino B - Costas", "estado": {"text": "A revisar", "tone": "warning"}, "nota": "Senti o ombro na última série.", "abrir": {"label": "Abrir ficha", "view": "view:///global:bodystrength/EvolucaoAluno", "params": {"aluno_id": "a2"}}},
+      {"dia": "2026-10-07", "aluno": "Carla", "treino": "Treino A - Peito", "estado": {"text": "Em preparo", "tone": "neutral"}, "nota": null, "abrir": null}
+    ],
+    "avisos": {"tom": "info", "texto": ""}
+  }}}
+]

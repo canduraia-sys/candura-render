@@ -334,3 +334,84 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
 .cd-item-action.cd-link-disabled { color: var(--cd-muted); }
 .cd-list + .cd-pager { padding: 0.5rem 0 0; }
 .cd-list + .cd-pager button { min-height: 2.75rem; }
+
+/* A view com `Hero` é uma tela composta: as seções respiram mais do que na coluna comum. */
+.cd-surface a2ui-basic-column:has(> * > .cd-hero) { gap: 1rem; }
+.cd-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+.cd-hero > * { margin: 0; max-width: 100%; }
+.cd-hero-eyebrow {
+  display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.3125rem 0.6875rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 700;
+  color: color-mix(in srgb, var(--cd-tone) 80%, black); background: color-mix(in srgb, var(--cd-wash) 16%, var(--cd-surface));
+}
+.cd-hero-eyebrow::before { content: ""; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; background: var(--cd-wash); }
+.cd-surface .cd-hero-title { font-size: 2.5rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+.cd-hero-title em {
+  color: var(--cd-accent-ink); font-family: var(--cd-font-display, inherit); font-style: var(--cd-display-style, normal); font-weight: var(--cd-display-weight, inherit);
+}
+.cd-hero-subtitle { font-size: 0.9375rem; line-height: 1.5; color: var(--cd-muted); }
+.cd-hero-subtitle.cd-display { font-size: 1.1875rem; line-height: 1.35; font-family: var(--cd-font-display-text, inherit); font-style: var(--cd-display-style, normal); }
+.cd-hero-children { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-top: 0.25rem; width: 100%; }
+.cd-hero[data-size="cover"] { gap: 0.875rem; padding: 2rem 0; }
+.cd-surface .cd-hero[data-size="cover"] .cd-hero-title { font-size: clamp(2.75rem, 14vw, 3.5rem); line-height: 1.02; }
+.cd-hero[data-size="cover"] .cd-hero-subtitle { font-size: 1.4375rem; line-height: 1.3; color: var(--cd-text); font-family: var(--cd-font-display, inherit); }
+.cd-hero[data-size="cover"] .cd-hero-children { margin-top: 0.5rem; }
+
+/*
+ * As formas do `Hero`: círculos nas cores do tema, ao fundo (`z-index: -1` dentro de quem isola). O texto nunca fica sobre
+ * elas: no topo diário, o espaço é à direita; na capa, em cima (no desktop, à direita). Na página do app elas sangram até a
+ * borda, e só a página que as tem recorta o que sobra; noutro hospedeiro, ficam dentro do `Hero`, na mesma geometria (as
+ * duas variáveis descontam a margem e o cabeçalho da página).
+ */
+.cd-shapes { display: contents; pointer-events: none; }
+.cd-shapes > * { position: absolute; z-index: -1; border-radius: 50%; }
+.cd-shapes > :nth-child(1) { background: radial-gradient(circle at 35% 40%, color-mix(in srgb, var(--cd-accent) 60%, white), var(--cd-accent) 45%, color-mix(in srgb, var(--cd-accent) 88%, black)); }
+.cd-shapes > :nth-child(2) { background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--cd-primary) 75%, white), var(--cd-primary) 55%, color-mix(in srgb, var(--cd-primary) 80%, black)); }
+.cd-shapes > :nth-child(3) { background: color-mix(in srgb, var(--cd-accent) 30%, white); }
+.cd-shapes > :nth-child(4) { background: color-mix(in srgb, var(--cd-primary) 30%, white); }
+.cd-hero[data-decorated="true"] { --cd-shapes-top: -6rem; --cd-shapes-right: -1.25rem; position: relative; isolation: isolate; overflow: hidden; min-height: 7rem; padding-right: 3.25rem; }
+@supports (overflow: clip) and selector(:has(*)) {
+  .cd-page:has(.cd-hero[data-decorated="true"]) { position: relative; isolation: isolate; overflow: clip; }
+  .cd-page .cd-hero[data-decorated="true"] { --cd-shapes-top: 0rem; --cd-shapes-right: 0rem; position: static; isolation: auto; overflow: visible; }
+}
+.cd-hero .cd-shapes > * { top: calc(var(--cd-shapes-top) + var(--top)); right: calc(var(--cd-shapes-right) + var(--right)); width: var(--size); height: var(--size); }
+.cd-hero .cd-shapes > :nth-child(1) { --size: 14.5rem; --top: -7.5rem; --right: -6.5rem; }
+.cd-hero .cd-shapes > :nth-child(2) { --size: 3.375rem; --top: 9.25rem; --right: -0.875rem; }
+.cd-hero[data-size="page"] .cd-shapes > :nth-child(n + 3) { display: none; }
+.cd-hero[data-size="cover"][data-decorated="true"] { padding: 19.5rem 0 2rem; }
+.cd-hero[data-size="cover"] .cd-shapes > :nth-child(1) { --size: 20.5rem; --top: 1rem; --right: -7.5rem; }
+.cd-hero[data-size="cover"] .cd-shapes > :nth-child(2) { --size: 10.5rem; --top: 13.5rem; --right: calc(100% - 13rem); }
+.cd-hero[data-size="cover"] .cd-shapes > :nth-child(3) { --size: 3.5rem; --top: 21rem; --right: 4.5rem; }
+.cd-hero[data-size="cover"] .cd-shapes > :nth-child(4) { --size: 1.625rem; --top: 9rem; --right: calc(100% - 4rem); }
+@media (min-width: 64rem) {
+  .cd-hero[data-size="page"][data-decorated="true"] { padding-right: 16rem; }
+  .cd-hero[data-size="page"] .cd-shapes > :nth-child(1) { --size: 26rem; --top: -14rem; --right: -8rem; }
+  .cd-hero[data-size="cover"][data-decorated="true"] { min-height: 26rem; padding: 4rem 50% 2rem 0; }
+  .cd-hero[data-size="cover"] .cd-shapes > :nth-child(1) { --size: 28rem; --top: 2rem; --right: -6rem; }
+  .cd-hero[data-size="cover"] .cd-shapes > :nth-child(2) { --size: 10.5rem; --top: 19rem; --right: 18rem; }
+  .cd-hero[data-size="cover"] .cd-shapes > :nth-child(3) { --size: 4rem; --top: 8rem; --right: 25rem; }
+  .cd-hero[data-size="cover"] .cd-shapes > :nth-child(4) { --size: 1.75rem; --top: 15rem; --right: 24rem; }
+}
+
+.cd-panel {
+  position: relative; display: flex; flex-direction: column; gap: 0.75rem; box-sizing: border-box; width: 100%; min-width: 0; padding: 1.25rem;
+  background: var(--cd-surface); border: 1px solid var(--cd-border); border-radius: var(--cd-card-radius); box-shadow: var(--cd-shadow);
+}
+.cd-panel:not([data-tone="neutral"]) { background: color-mix(in srgb, var(--cd-wash) 11%, var(--cd-surface)); border-color: color-mix(in srgb, var(--cd-wash) 30%, var(--cd-surface)); box-shadow: none; }
+.cd-surface .cd-panel-title { font-size: 1.3125rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.cd-surface .cd-panel:not([data-tone="neutral"]) > .cd-panel-title { font-size: 1rem; font-weight: 700; letter-spacing: 0; color: color-mix(in srgb, var(--cd-tone) 80%, black); }
+/* O que já é cartão não repete a moldura dentro do `Panel`; no cartão comum, os itens da lista viram linhas. */
+.cd-surface .cd-panel :is(.cd-card, .cd-link-card) { border: 0; box-shadow: none; padding: 0; background: transparent; border-radius: 0; }
+.cd-panel[data-tone="neutral"] .cd-list { gap: 0; }
+.cd-panel[data-tone="neutral"] .cd-item { border: 0; border-radius: 0; background: transparent; padding: 0.75rem 0; }
+.cd-panel[data-tone="neutral"] .cd-item + .cd-item { border-top: 1px solid var(--cd-border); }
+.cd-panel[data-decorated="true"] { isolation: isolate; overflow: hidden; }
+/* No `Panel`, o texto passa por cima das formas: só a tinta clara das cores. */
+.cd-panel .cd-shapes > :nth-child(1) { width: 9rem; height: 9rem; top: -3.5rem; right: -2.5rem; background: color-mix(in srgb, var(--cd-accent) 12%, transparent); }
+.cd-panel .cd-shapes > :nth-child(2) { width: 5rem; height: 5rem; bottom: -2.5rem; right: 5rem; background: color-mix(in srgb, var(--cd-primary) 10%, transparent); }
+.cd-panel .cd-shapes > :nth-child(n + 3) { display: none; }
+/* Na `Row`, o `Panel` e a `Table` com papéis dividem a largura como os outros cartões. */
+.cd-surface a2ui-basic-row > * > :is(.cd-panel, .cd-adaptive) { flex: 1 1 22rem; width: auto; }
+@media (max-width: 480px) { .cd-panel { padding: 1rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cd-item, .cd-link-button, .cd-link-card { transition: background-color 0.15s ease-out; }
+}

@@ -3,7 +3,7 @@
   "$id": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json",
   "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json",
   "title": "Candura v1",
-  "description": "Catálogo Candura v1 (REQ-A2UI-02): o catálogo Basic do A2UI v0.9 por inteiro, por referência, mais os componentes de dados Chart, Table, Stat, Badge, Timeline, WeekGrid, Markdown, Link e ParamBar. Fonte única: o renderer recebe uma cópia por script (_scripts/a2ui_publish_catalog.py). Evolução aditiva; nada sai sem 'deprecated' antes.",
+  "description": "Catálogo Candura v1 (REQ-A2UI-02): o catálogo Basic do A2UI v0.9 por inteiro, por referência, mais os componentes de dados Chart, Table, Stat, Badge, Timeline, WeekGrid, Markdown, Link e ParamBar, e os de composição Hero e Panel. Fonte única: o renderer recebe uma cópia por script (_scripts/a2ui_publish_catalog.py). Evolução aditiva; nada sai sem 'deprecated' antes.",
   "components": {
     "Text": {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/components/Text"},
     "Image": {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/components/Image"},
@@ -62,7 +62,7 @@
 
     "Table": {
       "type": "object",
-      "description": "Tabela paginada sobre linhas de dados; a formatação de cada coluna é declarada, nunca estilizada.",
+      "description": "Tabela paginada sobre linhas de dados; a formatação de cada coluna é declarada, nunca estilizada. Com 'role' em alguma coluna, vira lista de itens no contêiner estreito; sem nenhum 'role', é tabela em toda largura.",
       "allOf": [
         {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
         {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
@@ -71,7 +71,15 @@
           "properties": {
             "component": {"const": "Table"},
             "rows": {"$ref": "#/$defs/DynamicRows"},
-            "columns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/TableColumn"}},
+            "columns": {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/TableColumn"},
+              "allOf": [
+                {"contains": {"type": "object", "properties": {"role": {"const": "title"}}, "required": ["role"]}, "minContains": 0, "maxContains": 1},
+                {"contains": {"type": "object", "properties": {"role": {"const": "action"}}, "required": ["role"]}, "minContains": 0, "maxContains": 1}
+              ]
+            },
             "pageSize": {"type": "integer", "minimum": 1, "default": 20},
             "sort": {"$ref": "#/$defs/TableSort"},
             "emptyText": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"}
@@ -99,7 +107,9 @@
             "delta": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Variação já formatada (\"+4.2 pp\")."},
             "trend": {"$ref": "#/$defs/DynamicTrend"},
             "tone": {"$ref": "#/$defs/DynamicTone"},
-            "caption": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Linha de apoio (\"Meta 80%\")."}
+            "caption": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Linha de apoio (\"Meta 80%\")."},
+            "emphasis": {"type": "string", "enum": ["plain", "solid"], "default": "plain", "description": "'solid' preenche o cartão com a cor do tom ('neutral' ou ausente: a primaryColor), para o indicador principal."},
+            "progress": {"$ref": "#/$defs/DynamicFraction", "description": "Fração consumida ou cumprida, desenhada como barra de medida abaixo do valor; o nome acessível da barra é o 'label'. Nulo ou ausente: sem barra."}
           },
           "required": ["component", "label", "value"]
         }
@@ -198,9 +208,12 @@
             "label": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"},
             "view": {"$ref": "#/$defs/ViewUri"},
             "params": {"$ref": "#/$defs/ViewParams"},
-            "href": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"}
+            "href": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"},
+            "variant": {"type": "string", "enum": ["inline", "button", "card"], "default": "inline", "description": "Forma do link: no texto, botão, ou cartão inteiro tocável, com 'description'. Continua navegação, e nunca ação."},
+            "description": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Linha de apoio sob o rótulo; só no variant 'card'."}
           },
           "required": ["component", "label"],
+          "dependentSchemas": {"description": {"properties": {"variant": {"const": "card"}}, "required": ["variant"]}},
           "oneOf": [
             {"required": ["view"], "not": {"required": ["href"]}},
             {"required": ["href"], "not": {"anyOf": [{"required": ["view"]}, {"required": ["params"]}]}}
@@ -228,6 +241,52 @@
         }
       ],
       "unevaluatedProperties": false
+    },
+
+    "Hero": {
+      "type": "object",
+      "description": "Topo da view: o título principal, com sobretítulo, destaque, subtítulo e, abaixo, os filhos (etiquetas, chips, um Link). Um por view, no começo.",
+      "allOf": [
+        {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
+        {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
+        {
+          "type": "object",
+          "properties": {
+            "component": {"const": "Hero"},
+            "size": {"type": "string", "enum": ["page", "cover"], "default": "page", "description": "'page': o topo compacto de uma tela de uso diário; 'cover': a capa, alta, de uma tela de apresentação."},
+            "eyebrow": {"$ref": "#/$defs/Eyebrow"},
+            "title": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "O título principal da view (o primeiro nível de título da página)."},
+            "titleAccent": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "O trecho final do título, em destaque (accentColor). O renderer o desenha depois do 'title', separado por um espaço, no mesmo título; não o repita no 'title'."},
+            "subtitle": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"},
+            "children": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ChildList", "description": "Os componentes abaixo do subtítulo, em linha, com quebra."},
+            "decorated": {"type": "boolean", "default": false, "description": "Formas decorativas do tema ao fundo; o leitor de tela não as lê."}
+          },
+          "required": ["component", "title"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+
+    "Panel": {
+      "type": "object",
+      "description": "Cartão de seção, com tom, título e um filho. Com 'showWhen', some inteiro quando não há o que mostrar.",
+      "allOf": [
+        {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
+        {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
+        {
+          "type": "object",
+          "properties": {
+            "component": {"const": "Panel"},
+            "tone": {"$ref": "#/$defs/DynamicTone", "description": "Tom do fundo e da borda. Ausente ou 'neutral': o cartão comum."},
+            "title": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Título da seção."},
+            "decorated": {"type": "boolean", "default": false, "description": "Formas decorativas do tema ao fundo; o leitor de tela não as lê."},
+            "child": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentId", "description": "O conteúdo: um componente só; para vários, uma Column ou Row."},
+            "showWhen": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding", "description": "O valor que decide se o Panel aparece. Some, com o título e o filho, quando o valor é nulo, ausente do modelo, false, texto vazio ou lista vazia; qualquer outro, inclusive 0, mostra. Sem 'showWhen', aparece sempre."}
+          },
+          "required": ["component", "child"]
+        }
+      ],
+      "unevaluatedProperties": false
     }
   },
 
@@ -251,11 +310,13 @@
   "$defs": {
     "theme": {
       "type": "object",
-      "description": "Tema mínimo do perfil de renderer (Q9), em createSurface.theme. Tipografia, tons e o restante ficam no pacote npm.",
+      "description": "Tema mínimo do perfil de renderer (Q9), em createSurface.theme. Os tons, os arquivos de fonte e o restante ficam no pacote npm ou no app.",
       "properties": {
         "primaryColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Cor de destaque (mesmo nome do tema Basic)."},
         "surfaceColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Cor de fundo dos cartões."},
-        "radius": {"type": "string", "enum": ["none", "sm", "md", "lg"], "description": "Arredondamento dos cantos."}
+        "radius": {"type": "string", "enum": ["none", "sm", "md", "lg"], "description": "Arredondamento dos cantos."},
+        "accentColor": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Segunda cor, a dos destaques: o 'titleAccent' e as formas decorativas. Ausente, o renderer usa a primaryColor."},
+        "displayFont": {"type": "string", "enum": ["sans", "serif"], "description": "Família dos títulos e dos valores em destaque; o arquivo da fonte é do app. Ausente, os títulos usam a fonte do texto."}
       },
       "additionalProperties": false
     },
@@ -263,7 +324,18 @@
     "DynamicTone": {"oneOf": [{"$ref": "#/$defs/Tone"}, {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding"}]},
     "Trend": {"type": "string", "enum": ["up", "down", "flat"]},
     "DynamicTrend": {"oneOf": [{"$ref": "#/$defs/Trend"}, {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding"}]},
+    "DynamicFraction": {"description": "Fração de 0 a 1: literal ou binding. O renderer limita ao intervalo o valor que vem do modelo de dados.", "oneOf": [{"type": "number", "minimum": 0, "maximum": 1}, {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding"}]},
     "DynamicRows": {"description": "Lista de objetos: literal ou binding para um array do modelo de dados.", "oneOf": [{"type": "array", "items": {"type": "object"}}, {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding"}]},
+    "Eyebrow": {
+      "type": "object",
+      "description": "Sobretítulo: o texto curto acima do título, com tom.",
+      "properties": {
+        "text": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"},
+        "tone": {"$ref": "#/$defs/DynamicTone"}
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
     "SeriesSpec": {
       "type": "object",
       "properties": {
@@ -292,9 +364,12 @@
         "label": {"type": "string"},
         "format": {"type": "string", "enum": ["text", "number", "percent", "date", "badge", "link"], "default": "text", "description": "'badge': a célula é texto (ou {text, tone}); 'link': a célula é LinkTarget."},
         "align": {"type": "string", "enum": ["left", "center", "right"], "default": "left"},
-        "width": {"type": "string", "enum": ["auto", "narrow", "wide"], "default": "auto"}
+        "width": {"type": "string", "enum": ["auto", "narrow", "wide"], "default": "auto"},
+        "role": {"type": "string", "enum": ["leading", "title", "detail", "badge", "quote", "action"], "description": "Lugar da coluna no item da lista, no contêiner estreito: 'leading' à esquerda (a hora, a data), 'title' a linha principal (no máximo uma), 'detail' o texto de apoio, 'badge' a etiqueta, 'quote' a citação, 'action' o destino do item (no máximo uma; exige format 'link'): o item inteiro é o alvo do toque, com um link só, cujo nome acessível junta o 'title' ao rótulo. A linha sem link na 'action' não é clicável. Numa tabela com algum 'role', a coluna sem 'role' sai no item como rótulo e valor."}
       },
       "required": ["key", "label"],
+      "if": {"properties": {"role": {"const": "action"}}, "required": ["role"]},
+      "then": {"properties": {"format": {"const": "link"}}, "required": ["format"]},
       "additionalProperties": false
     },
     "TableSort": {
@@ -393,7 +468,8 @@
         {"$ref": "#/components/ChoicePicker"}, {"$ref": "#/components/Slider"}, {"$ref": "#/components/DateTimeInput"},
         {"$ref": "#/components/Chart"}, {"$ref": "#/components/Table"}, {"$ref": "#/components/Stat"},
         {"$ref": "#/components/Badge"}, {"$ref": "#/components/Timeline"}, {"$ref": "#/components/WeekGrid"},
-        {"$ref": "#/components/Markdown"}, {"$ref": "#/components/Link"}, {"$ref": "#/components/ParamBar"}
+        {"$ref": "#/components/Markdown"}, {"$ref": "#/components/Link"}, {"$ref": "#/components/ParamBar"},
+        {"$ref": "#/components/Hero"}, {"$ref": "#/components/Panel"}
       ],
       "discriminator": {"propertyName": "component"}
     },

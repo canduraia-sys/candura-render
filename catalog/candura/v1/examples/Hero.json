@@ -1,0 +1,13 @@
+[
+  {"version": "v0.9.1", "createSurface": {"surfaceId": "example-hero", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "serif"}}},
+  {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-hero", "components": [
+    {"id": "root", "component": "Column", "children": ["capa"]},
+    {"id": "capa", "component": "Hero", "size": "cover", "eyebrow": {"text": "Boas-vindas", "tone": "primary"}, "title": "Seu painel de", "titleAccent": "cada semana", "subtitle": {"call": "formatString", "args": {"value": "${/turma/nome}, de ${/turma/inicio} a ${/turma/fim}"}, "returnType": "string"}, "children": ["b_estado", "l_comecar", "l_guia"], "decorated": true},
+    {"id": "b_estado", "component": "Badge", "text": {"path": "/turma/estado"}, "tone": "success"},
+    {"id": "l_comecar", "component": "Link", "label": "Começar", "variant": "button", "view": "view:///global:candura/Publicacoes"},
+    {"id": "l_guia", "component": "Link", "label": "Guia", "variant": "inline", "href": "https://candura.dev/guia"}
+  ]}},
+  {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-hero", "path": "/", "value": {
+    "turma": {"nome": "Turma da manhã", "inicio": "05/10", "fim": "11/10", "estado": "Em dia"}
+  }}}
+]

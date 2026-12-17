@@ -67,3 +67,16 @@ export const ParamBarApi = {
   name: "ParamBar",
   schema: z.object({ params: z.array(Field), submit: z.string().optional(), disabled: z.boolean().optional() }),
 };
+export const HeroApi = {
+  name: "Hero",
+  schema: z.object({
+    size: z.string().optional(), eyebrow: z.object({ text: S.DynamicString, tone: anyValue }).optional(), title: S.DynamicString,
+    titleAccent: text, subtitle: text, children: S.ChildList.optional(), decorated: z.boolean().optional(),
+  }),
+};
+export const PanelApi = {
+  name: "Panel",
+  schema: z.object({
+    tone: anyValue, title: text, decorated: z.boolean().optional(), child: S.ComponentId, showWhen: anyValue,
+  }),
+};

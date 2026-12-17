@@ -20,8 +20,10 @@ describe("componentes de dados nos exemplos do catálogo", () => {
   it.each([
     ["Badge", ["Arquivado", "Em foco", "Adaptativo"]],
     ["Chart", ["Carga máxima por semana", "Adesão semanal", "Evolução de comportamentos"]],
+    ["Hero", ["Boas-vindas", "Seu painel de cada semana", "Turma da manhã, de 05/10 a 11/10", "Em dia", "Começar", "Guia"]],
     ["Link", ["Relatórios publicados", "Evolução da Ana"]],
     ["Markdown", ["Adesão = execuções concluídas", "Fichas arquivadas não entram na média."]],
+    ["Panel", ["Olá, Ana", "32 de 50", "Esperando você", "Treino B - Costas", "Em preparo", "Conheça o painel"]],
     ["ParamBar", ["Período", "26 semanas", "Paciente *", "Escolha um paciente para ver o relatório."]],
     ["Stat", ["Adesão média", "62,9%", "▲ +3.1 pp", "35.400 kg"]],
     ["Table", ["Aluno", "Ana", "81,3%", "24/10/2026", "INTERMEDIARIO"]],
