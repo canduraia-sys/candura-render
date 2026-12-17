@@ -151,6 +151,72 @@ describe("trocar o parâmetro com a tela aberta", () => {
     expect(document.activeElement).toBe(botao("Anterior"));
   });
 
+  it("os dados ainda em preparo (503) na troca: a tela anterior fica esmaecida até a nova, com o foco de volta", async () => {
+    vi.useFakeTimers();
+    try {
+      const espera = () => new Response("{}", { status: 503, headers: { "retry-after": "5" } });
+      const respostas = [() => resposta(PERIODO), espera, espera, () => resposta(PERIODO)];
+      const fetch = vi.fn(async () => respostas.shift()!());
+      const { container } = render(<CanduraView url="/v" fetch={fetch as typeof globalThis.fetch} />);
+      await act(() => vi.advanceTimersByTimeAsync(0));
+      botao("Anterior").focus();
+      fireEvent.click(botao("Anterior"));
+      for (const segundos of [0, 5]) {
+        await act(() => vi.advanceTimersByTimeAsync(segundos * 1000));
+        expect(screen.getByRole("status").textContent).toBe("Atualizando…");
+        expect(container.querySelector(".cd-surface")!.getAttribute("aria-busy")).toBe("true");
+        expect(document.activeElement).toBe(botao("Anterior"));
+      }
+      const antes = botao("Anterior");
+      await act(() => vi.advanceTimersByTimeAsync(5000));
+      expect(fetch).toHaveBeenCalledTimes(4);
+      expect(screen.getByRole("status").textContent).toBe("Tela atualizada.");
+      expect(container.querySelector(".cd-surface")!.hasAttribute("aria-busy")).toBe(false);
+      expect(botao("Anterior")).not.toBe(antes);
+      expect(document.activeElement).toBe(botao("Anterior"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("duas trocas rápidas: só a última vale, mesmo que a resposta da primeira chegue depois", async () => {
+    const com = (value: number) => resposta([{ ...bloco, value }, ...PERIODO.slice(1)]);
+    const chegadas: ((r: Response) => void)[] = [];
+    const fetch = vi.fn((_: unknown) => (fetch.mock.calls.length === 1 ? Promise.resolve(com(0)) : new Promise<Response>((r) => chegadas.push(r))));
+    const queries: string[] = [];
+    render(<CanduraView url="/v" fetch={fetch as typeof globalThis.fetch} onQuery={(q) => queries.push(q)} />);
+    await act(async () => {});
+    fireEvent.click(botao("Anterior"));
+    fireEvent.click(botao("Em curso"));
+    await act(async () => chegadas[0]!(com(1))); // a cancelada, com a outra ainda no ar
+    expect(screen.getByRole("status").textContent).toBe("Atualizando…");
+    expect(marcados()).toEqual(["Em curso"]);
+    await act(async () => chegadas[1]!(com(0)));
+    expect(screen.getByRole("status").textContent).toBe("Tela atualizada.");
+    expect(marcados()).toEqual(["Em curso"]);
+    expect(queries).toEqual(["", "?bloco=0"]);
+  });
+
+  it("a query só é avisada quando a tela dela chega: com o valor escolhido, sem os limpos, e nunca a recusada", async () => {
+    const recusa = () => new Response("{}", { status: 400 });
+    const respostas = [() => resposta(COM_DATAS), recusa, () => resposta(PERIODO)];
+    const fetch = vi.fn(async () => respostas.shift()!());
+    const queries: string[] = [];
+    const { container } = render(
+      <CanduraView url="/v?uri=view&paciente=p1&inicio=2026-10-01&fim=2026-10-31" fetch={fetch as typeof globalThis.fetch} onQuery={(q) => queries.push(q)} />,
+    );
+    await act(async () => {});
+    const primeira = "?uri=view&paciente=p1&inicio=2026-10-01&fim=2026-10-31";
+    expect(queries).toEqual([primeira]);
+    await act(async () => void fireEvent.click(botao("Anterior")));
+    expect(screen.getByRole("alert")).toBeTruthy();
+    expect(container.querySelector(".cd-surface")!.hasAttribute("aria-busy")).toBe(false); // a recusa não é espera
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(queries).toEqual([primeira]);
+    await act(async () => void fireEvent.click(botao("Em curso")));
+    expect(queries).toEqual([primeira, "?uri=view&paciente=p1&bloco=0"]);
+  });
+
   it("aplicadas as datas, o foco volta ao botão que abre o formulário; quem já foi para outro lugar não é puxado", async () => {
     const fetch = vi.fn(async (_: unknown) => resposta(fetch.mock.calls.length === 1 ? PERIODO : COM_DATAS));
     render(<><button>fora</button><CanduraView url="/v" fetch={fetch as typeof globalThis.fetch} /></>);

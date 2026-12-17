@@ -91,8 +91,14 @@ export const DOCUMENTO = tela(
 
 const ficha = (id: string) => ({ label: "Ficha", href: `/app/views/${id}` });
 
+/** O primeiro com duas versões e um ponto sozinho; o segundo com uma série só, de nome igual ao título. */
+const GRAFICOS = [
+  { titulo: "Ritmo", rotulos: { v1: "versão 1", v2: "versão 2" }, linhas: [[7, null], [9, null], [null, 4], [null, null], [null, 5]].map(([v1, v2], n) => ({ data: `2026-11-${10 + n * 4}`, v1, v2 })) },
+  { titulo: "Atenção", rotulos: { v: "Atenção" }, linhas: [4, 5, 4, 5].map((v, n) => ({ data: `2026-11-${10 + n * 5}`, v })) },
+];
+
 /** Com `datas`, o período é o pedido pela pessoa, e não um dos botões. */
-export const PERIODO = (datas = false) =>
+export const PERIODO = (datas = false, graficos: object[] = GRAFICOS) =>
   tela(
     [
       { id: "root", component: "Column", children: ["topo", "kpis", "graficos", "p_barras", "p_aulas"] },
@@ -105,18 +111,18 @@ export const PERIODO = (datas = false) =>
         ],
       },
       { id: "kpis", component: "Row", children: ["k_aulas", "k_faltas", "k_canceladas"] },
-      { id: "k_aulas", component: "Stat", label: "Aulas registradas", value: 3, tone: "primary" },
+      { id: "k_aulas", component: "Stat", label: "Aulas registradas", value: 3 },
       { id: "k_faltas", component: "Stat", label: "Faltas", value: 1, tone: "warning" },
       { id: "k_canceladas", component: "Stat", label: "Canceladas", value: 1, tone: "neutral" },
       { id: "graficos", component: "List", children: { path: "/graficos", componentId: "g" } },
-      { id: "g", component: "Chart", variant: "line", title: { path: "titulo" }, rows: { path: "linhas" }, x: "data", xFormat: "date", seriesLabels: { path: "rotulos" }, legend: true },
+      { id: "g", component: "Chart", variant: "area", title: { path: "titulo" }, rows: { path: "linhas" }, x: "data", xFormat: "date", seriesLabels: { path: "rotulos" }, legend: true },
       { id: "p_barras", component: "Panel", title: "Ocorrências por aula", child: "g_barras" },
       { id: "g_barras", component: "Chart", variant: "bar", rows: { path: "/barras" }, x: "data", xFormat: "date", stacked: true, legend: true, seriesLabels: { path: "/rotulos" } },
       { id: "p_aulas", component: "Panel", title: "Aulas", child: "l_aulas" },
       { id: "l_aulas", component: "Timeline", items: { path: "/aulas" } },
     ],
     {
-      graficos: ["Ritmo", "Atenção"].map((titulo, i) => ({ titulo, rotulos: { v: "versão 1" }, linhas: [7, 9, 8 + i, 12].map((v, n) => ({ data: `2026-11-${10 + n * 5}`, v })) })),
+      graficos,
       rotulos: { a: "Pausa", b: "Pedido de ajuda" },
       barras: [1, 0, 2].map((a, n) => ({ data: `2026-11-${10 + n * 5}`, a, b: 2 - n })),
       aulas: [

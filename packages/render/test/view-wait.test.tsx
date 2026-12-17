@@ -259,16 +259,17 @@ describe("CanduraView à espera dos dados", () => {
     expect(screen.getByRole("status").textContent).toBe("Carregando…");
   });
 
-  it("a view aberta que é refeita espera e falha como a primeira, e o botão não volta ao dado antigo", async () => {
+  it("a view aberta que é refeita continua na tela durante a espera; na falha, sai, e o botão não volta ao dado antigo", async () => {
     const fetch = servidor(() => pronta("A antiga"), () => espera(), () => erro(500), () => new Promise<Response>(() => {}));
     const { container, rerender } = abrir(fetch);
     await passar(0);
     rerender(<CanduraView url="/v?semanas=8" fetch={fetch} renderError={falha} />);
     expect(container.textContent).toContain("A antiga"); // enquanto a nova carrega
     await passar(0);
-    expect(container.textContent).toContain(AVISO);
-    expect(container.textContent).not.toContain("A antiga");
+    expect(container.textContent).toContain("A antiga"); // e enquanto os dados dela são preparados
+    expect(container.textContent).not.toContain(AVISO);
     await passar(5);
+    expect(container.textContent).not.toContain("A antiga");
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
     expect(screen.getByRole("status").textContent).toBe("Carregando…");
     expect(container.textContent).not.toContain("A antiga");

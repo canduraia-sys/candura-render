@@ -107,7 +107,7 @@ export function openWhenReady<T>(open: () => Promise<T>, on: Outcome<T>): () => 
 }
 
 /**
- * `opened` é a view pronta que a pessoa esperou; `updated`, a que substituiu outra já na tela; `ready`, a que abriu de
+ * `opened` é a view pronta que a pessoa esperou; `updated`, a que substituiu outra já na tela, com ou sem espera; `ready`, a que abriu de
  * primeira.
  */
 export type ViewStatus = { kind: "loading" | "waiting" | "opened" | "updated" | "ready" } | { kind: "failed"; error: Error };
@@ -127,9 +127,9 @@ export function useViewSurface(url: string, options: FetchOptions): ViewSurface 
   const [request, setRequest] = useState(0);
   useEffect(() => {
     setStatus({ kind: "loading" });
-    const direct = response ? "updated" : "ready";
+    const replacing = response !== undefined;
     return openWhenReady(() => fetchSurface(url, options), {
-      ready: (body) => (setResponse(body), setStatus((before) => ({ kind: before.kind === "waiting" ? "opened" : direct }))),
+      ready: (body) => (setResponse(body), setStatus((before) => ({ kind: replacing ? "updated" : before.kind === "waiting" ? "opened" : "ready" }))),
       waiting: () => setStatus({ kind: "waiting" }),
       failed: (error) => setStatus({ kind: "failed", error }),
     });

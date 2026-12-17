@@ -9,12 +9,13 @@ const URI = "?uri=view%3A%2F%2F%2Fglobal%3Aneurodiv%2FFichaSessao&sessao_id=s1";
 
 describe("rotas do app", () => {
   it("a view por URI leva a query inteira à API", () => {
-    expect(routeOf("/app/views", URI, BASE)).toEqual({ kind: "view", api: `/candura/v1/views${URI}` });
-    expect(routeOf("/app/views/", URI, BASE)).toEqual({ kind: "view", api: `/candura/v1/views${URI}` });
+    expect(routeOf("/app/views", URI, BASE)).toEqual({ kind: "view", api: `/candura/v1/views${URI}`, byUri: true });
+    expect(routeOf("/app/views/", URI, BASE)).toEqual({ kind: "view", api: `/candura/v1/views${URI}`, byUri: true });
     expect(routeOf("/app/views", "?sessao_id=s1", BASE)).toEqual({ kind: "home" }); // sem o `uri`
   });
 
-  it("o token, a publicação e o exemplo, sob a base", () => {
+  it("o token, a publicação e o exemplo, sob a base; a query deles não volta ao endereço, nem com um `uri` nela", () => {
+    expect(routeOf("/app/views/tok.en", URI, BASE)).not.toHaveProperty("byUri");
     expect(routeOf("/app/views/tok.en", "?semanas=8", BASE)).toEqual({ kind: "view", api: "/candura/v1/views/tok.en?semanas=8" });
     expect(routeOf("/app/p/abc/", "", BASE)).toEqual({ kind: "view", api: "/candura/v1/views/p/abc" });
     expect(routeOf("/app/example/Stat", "", BASE)).toEqual({ kind: "example", name: "Stat" });

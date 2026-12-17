@@ -10,9 +10,11 @@
  * | `/app/p/{id}` | `GET /candura/v1/views/p/{id}` |
  * | `/app/example/{Componente}` | o exemplo do catálogo (testes visuais, sem servidor) |
  *
- * A query vai inteira à API (os mesmos parâmetros); a `ParamBar` refaz o mesmo GET com a query alterada.
+ * A query vai inteira à API (os mesmos parâmetros); a `ParamBar` refaz o mesmo GET com a query alterada. Na rota por URI
+ * (`byUri`), a query do app e a da API são a mesma: a alterada volta à barra de endereços. Nas outras, não: a `ParamBar`
+ * manda também o valor que o link fixou, e ele não sai do link.
  */
-export type Route = { kind: "view"; api: string } | { kind: "example"; name: string } | { kind: "home" };
+export type Route = { kind: "view"; api: string; byUri?: true } | { kind: "example"; name: string } | { kind: "home" };
 
 const API = "/candura/v1/views";
 
@@ -21,7 +23,7 @@ export function routeOf(pathname: string, search = "", base: string = import.met
   const prefix = base.endsWith("/") ? base : `${base}/`;
   if (!pathname.startsWith(prefix)) return { kind: "home" };
   const rest = `/${pathname.slice(prefix.length)}`;
-  if (/^\/views\/?$/.test(rest)) return new URLSearchParams(search).get("uri") ? { kind: "view", api: `${API}${search}` } : { kind: "home" };
+  if (/^\/views\/?$/.test(rest)) return new URLSearchParams(search).get("uri") ? { kind: "view", api: `${API}${search}`, byUri: true } : { kind: "home" };
   const token = /^\/views\/([^/]+)\/?$/.exec(rest);
   if (token) return { kind: "view", api: `${API}/${token[1]}${search}` };
   const publication = /^\/p\/([^/]+)\/?$/.exec(rest);

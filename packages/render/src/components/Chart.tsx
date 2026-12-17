@@ -17,6 +17,8 @@ interface Series {
 const HEIGHTS: Record<string, number> = { sm: 180, md: 260, lg: 360 };
 /** Eixos, legenda e tooltip na paleta da POC (marrom suave, borda creme, cartão com raio). */
 const AXIS = { stroke: "var(--cd-border)", tick: { fill: "var(--cd-axis)", fontSize: 11 }, tickLine: false } as const;
+/** A folga das pontas na linha e na área: sem ela, o primeiro rótulo não cabe e some, e o ponto encosta no eixo. */
+const EDGE = { left: 14, right: 14 };
 const LEGEND_STYLE = { fontSize: 12, color: "var(--cd-muted)" };
 /** Texto da legenda na cor do texto secundário (a cor da série fica no ícone; o coral claro ilegível não vai ao texto). */
 const legendText = (value: unknown) => <span style={{ color: "var(--cd-muted)" }}>{String(value)}</span>;
@@ -45,14 +47,30 @@ export function seriesOf(y: unknown, rows: Row[], x: string, labels?: unknown): 
   }));
 }
 
+/** Até quantas linhas de dados cada ponto leva a marca; com mais, elas se juntariam numa faixa. */
+export const MAX_DOTTED_ROWS = 31;
+
 /**
- * A linha não marca os pontos, menos o que está sozinho: o traço precisa de dois, e sem a marca ele sumiria. Sozinho é o
- * que tem os dois vizinhos nulos ou inexistentes. Com o `connectNulls`, o traço atravessa os nulos, e só o ponto único da
- * série fica sozinho.
+ * O ponto da linha e da área. Na série curta, todos têm a marca: cada um é uma medida, e o traço entre eles, não. Na
+ * longa, só o que está sozinho: o traço precisa de dois, e sem a marca ele sumiria. Sozinho é o que tem os dois vizinhos
+ * nulos ou inexistentes. Com o `connectNulls`, o traço atravessa os nulos, e só o ponto único da série fica sozinho.
  */
-function isolatedDot({ points, ...dot }: DotItemDotProps, connectNulls: boolean | undefined) {
-  const others = connectNulls ? points.filter((_, index) => index !== dot.index) : [points[dot.index - 1], points[dot.index + 1]];
-  return others.some((point) => point?.value !== null && point?.value !== undefined) ? null : <Dot key={dot.index} {...dot} />;
+function seriesDot({ points, index, cx, cy, stroke }: DotItemDotProps, connectNulls: boolean | undefined) {
+  const others = connectNulls ? points.filter((_, other) => other !== index) : [points[index - 1], points[index + 1]];
+  const marked = points.length <= MAX_DOTTED_ROWS || others.every((point) => point?.y === null || point?.y === undefined);
+  return marked ? <Dot key={index} cx={cx} cy={cy} r={3} stroke={stroke} strokeWidth={2} fill="var(--cd-surface)" /> : null;
+}
+
+/**
+ * Com só inteiros nas séries, o eixo não mostra fração, que ninguém mediu ("3,5 pedidos"), e tem tantas marcas quantas
+ * cabem até o maior valor: com as cinco de sempre, o gráfico de 0 a 2 iria até 4.
+ */
+function integerTicks(rows: Row[], series: Series[], stacked: boolean | undefined, fromZero: boolean) {
+  const values = rows.map((row) => series.map(({ key }) => row[key]).filter((value): value is number => typeof value === "number"));
+  if (!values.flat().every(Number.isInteger)) return {};
+  const tops = stacked ? values.map((row) => row.reduce((sum, value) => sum + value, 0)) : values.flat();
+  const span = Math.max(...tops, 1) - (fromZero ? 0 : Math.min(...tops));
+  return { allowDecimals: false, tickCount: Math.min(Math.max(span, 1) + 1, 5) };
 }
 
 /** Gráfico do catálogo (linha, área, barras, barras horizontais, pizza, radar) sobre o Recharts. */
@@ -64,7 +82,9 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
   const valueFormat = (props.yFormat ?? "number") as ValueFormat;
   const tick = (value: unknown) => formatValue(value, valueFormat, props.unit);
   const xTick = (value: unknown) => (props.xFormat === "date" ? formatDate(value) : String(value));
-  const legend = props.legend ? (
+  // A legenda de uma série só que repete o título do cartão não diz nada.
+  const repeatsTitle = series.length === 1 && series[0]!.label === props.title;
+  const legend = props.legend && !repeatsTitle ? (
     <Legend iconType="square" iconSize={10} wrapperStyle={LEGEND_STYLE} itemSorter={null} formatter={legendText} />
   ) : null;
   const grid = <CartesianGrid strokeDasharray="4 4" stroke="var(--cd-border)" vertical={false} />;
@@ -78,6 +98,7 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
   const domain = (props.yDomain as [number, number] | undefined) ?? (baseline ? [0, "auto"] : ["auto", "auto"]);
   // Sem animação para quem pede menos movimento (e nos testes visuais, que emulam `reducedMotion: "reduce"`).
   const animate = !(typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const valueAxis = { tickFormatter: tick, domain, ...integerTicks(rows, series, props.stacked, baseline), ...AXIS };
   const axisWidth = "auto" as const; // a largura do eixo acompanha o maior rótulo (sem "10.000 kg" cortado)
   const total = rows.reduce((sum, row) => sum + (Number(row[series[0]?.key ?? "value"]) || 0), 0);
   let chart;
@@ -114,11 +135,11 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
       chart = (
         <AreaChart data={rows}>
           {grid}
-          <XAxis dataKey={props.x} tickFormatter={xTick} {...AXIS} />
-          <YAxis tickFormatter={tick} domain={domain} width={axisWidth} {...AXIS} />
+          <XAxis dataKey={props.x} tickFormatter={xTick} padding={EDGE} {...AXIS} />
+          <YAxis width={axisWidth} {...valueAxis} />
           <Tooltip formatter={tick} labelFormatter={xTick} {...tooltip} />
           {series.map((s) => (
-            <Area isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} fill={s.color} stackId={props.stacked ? "s" : undefined} connectNulls={props.connectNulls} />
+            <Area isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} fill={s.color} fillOpacity={0.18} stackId={props.stacked ? "s" : undefined} connectNulls={props.connectNulls} dot={(point) => seriesDot(point, props.connectNulls)} />
           ))}
           {guide}
           {legend}
@@ -131,8 +152,8 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
       chart = (
         <BarChart data={rows} layout={horizontal ? "vertical" : "horizontal"}>
           {grid}
-          {horizontal ? <XAxis type="number" tickFormatter={tick} domain={domain} {...AXIS} /> : <XAxis dataKey={props.x} tickFormatter={xTick} {...AXIS} />}
-          {horizontal ? <YAxis type="category" dataKey={props.x} width="auto" {...AXIS} /> : <YAxis tickFormatter={tick} domain={domain} width={axisWidth} {...AXIS} />}
+          {horizontal ? <XAxis type="number" {...valueAxis} /> : <XAxis dataKey={props.x} tickFormatter={xTick} {...AXIS} />}
+          {horizontal ? <YAxis type="category" dataKey={props.x} width="auto" {...AXIS} /> : <YAxis width={axisWidth} {...valueAxis} />}
           <Tooltip formatter={tick} labelFormatter={xTick} {...tooltip} />
           {series.map((s) => (
             <Bar isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} fill={s.color} radius={props.stacked ? 0 : [5, 5, 0, 0]} maxBarSize={28} stackId={props.stacked ? "s" : undefined} label={props.showValues ? { position: horizontal ? "right" : "top" } : false}>
@@ -149,11 +170,11 @@ export const Chart = createComponentImplementation(ChartApi, ({ props }) => {
       chart = (
         <LineChart data={rows}>
           {grid}
-          <XAxis dataKey={props.x} tickFormatter={xTick} {...AXIS} />
-          <YAxis tickFormatter={tick} domain={domain} width={axisWidth} {...AXIS} />
+          <XAxis dataKey={props.x} tickFormatter={xTick} padding={EDGE} {...AXIS} />
+          <YAxis width={axisWidth} {...valueAxis} />
           <Tooltip formatter={tick} labelFormatter={xTick} {...tooltip} />
           {series.map((s) => (
-            <Line isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} connectNulls={props.connectNulls} dot={(point) => isolatedDot(point, props.connectNulls)} />
+            <Line isAnimationActive={animate} key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} connectNulls={props.connectNulls} dot={(point) => seriesDot(point, props.connectNulls)} />
           ))}
           {guide}
           {legend}

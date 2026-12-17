@@ -90,25 +90,38 @@ export interface CanduraViewProps extends FetchOptions {
    * ajustar: mostre só o texto, sem o botão, que repetiria os mesmos valores.
    */
   renderError?: (error: Error, retry: () => void) => ReactNode;
+  /**
+   * Chamado com a query da rota (`?…`, ou vazia) quando a surface dela chega: o app a põe na barra de endereços, e quem
+   * sai e volta reabre com o que escolheu na `ParamBar`. O valor recusado (400) não chega ali. Só na rota cuja query é a
+   * do próprio app: num link assinado, a `ParamBar` manda também os valores que ele fixou.
+   */
+  onQuery?: (search: string) => void;
 }
 
 /**
  * Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor), e a tela
  * anterior fica à vista, esmaecida, com o aviso "Atualizando…". O 503 com
- * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`). A surface
- * recebida que não se desenha oferece recarregar a página.
+ * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`). O aviso da
+ * espera é só da abertura; na troca, a tela anterior continua. A surface recebida que não se desenha oferece recarregar a
+ * página.
  */
-export function CanduraView({ url, allowedOrigins, renderError, ...fetchOptions }: CanduraViewProps) {
+export function CanduraView({ url, allowedOrigins, renderError, onQuery, ...fetchOptions }: CanduraViewProps) {
   const [current, setCurrent] = useState(url);
   useEffect(() => setCurrent(url), [url]);
   const { status, response, retry } = useViewSurface(current, fetchOptions);
+
+  useEffect(() => {
+    if (response) onQuery?.(new URL(current, window.location.href).search);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [response]);
 
   const [undrawn, setUndrawn] = useState<readonly Message[]>();
 
   const failed = status.kind === "failed" ? status.error : undefined;
   const refused = failed instanceof ViewRequestError && failed.status === 400;
-  const updating = status.kind === "loading" && response !== undefined;
-  const opening = status.kind === "waiting" || (status.kind === "loading" && !response) ? status.kind : undefined;
+  const pending = status.kind === "loading" || status.kind === "waiting" ? status.kind : undefined;
+  const updating = pending !== undefined && response !== undefined;
+  const opening = updating ? undefined : pending;
   const open = !opening && (!failed || refused) ? response : undefined;
   const opened = (status.kind === "opened" || status.kind === "updated") && undrawn !== response?.messages ? status.kind : undefined;
   return (

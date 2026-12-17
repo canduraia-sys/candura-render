@@ -19,10 +19,12 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - O renderizador declara os catálogos que entende (`X-A2UI-Catalogs`); sem catálogo comum, o SDK responde 406.
 - A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada. Enquanto a resposta não chega, a
   tela anterior fica à vista, com os dados esmaecidos (`aria-busy`) e "Atualizando…" na região de status; chegada a nova, o
-  leitor de tela ouve "Tela atualizada.", e o foco volta ao controle que a pediu.
+  leitor de tela ouve "Tela atualizada.", e o foco volta ao controle que a pediu. O 503 com `Retry-After` na troca não
+  muda isso: a tela de espera é só da abertura.
 - A view nunca traz cor nem CSS: tons semânticos e o tema mínimo do `createSurface` (`primaryColor`, `surfaceColor`, `radius` e, opcionais, `accentColor` e `displayFont`).
 - O recurso novo do catálogo é declarado pela view: sem declará-lo, nada muda de aparência (as imagens de referência antigas
-  provam). O que cada um faz na tela está em [As telas compostas](#as-telas-compostas).
+  provam). O que cada um faz na tela está em [As telas compostas](#as-telas-compostas). O desenho do `Chart` é o mesmo em
+  toda view, e mudou em 2026-12-17 (a linha da tabela).
 - O servidor pode ser mais novo que o app: o campo do tema que o app não conhece é ignorado, e a surface que não se
   desenha, ou que traz um componente que o app não tem, mostra a falha com o botão "Atualizar a página", que traz o app
   mais novo, e não a tela em branco ou incompleta.
@@ -39,6 +41,7 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | `Table` com `role` | Abaixo de 640 px **do contêiner** (e não da janela), lista; acima, tabela. Uma forma só no DOM. No item com destino, o alvo do toque é o item inteiro, com um link só, de nome "título rótulo"; a célula nula na `action` deixa o item sem seta e sem toque. O rótulo da ação só é escrito quando nenhuma coluna tem o papel `badge`; com ela, fica a seta. A ordenação e a paginação são as da tabela. |
 | `ParamBar` com `display: "chips"` | As opções em botões de 44 px (`aria-pressed`, num grupo com o nome do campo), no lugar da lista. Os campos do `clears` saem da linha: ficam atrás do botão "Outro período" ("Outros valores", se algum não for data), num formulário que pede todos e só vale no "Aplicar". Com um deles valendo, o botão dele é o marcado, e nenhuma opção; escolher uma opção os tira da query. |
 | `Timeline` com `link` | O item com destino é um alvo só, com um link, de nome "data título rótulo", o rótulo e a seta à direita. Sem destino, o item é o de sempre. Dentro do `Panel`, o tom é um ponto sobre a linha. |
+| `Chart` (em toda view) | Linha e contorno da área com 2 px. Até 31 linhas de dados, cada valor tem um ponto; com mais, só o que está sozinho entre nulos. Só com inteiros, o eixo não mostra fração nem sobra acima do maior valor. A legenda da série única de nome igual ao `title` não sai. |
 | `Link` | `button` e `card` têm 44 px de altura no mínimo. O destino não permitido aparece apagado, sem link. |
 
 **Contraste.** O texto em cor e o branco sobre a cor cheia têm 4,5:1 com qualquer `primaryColor` e `accentColor`: a cor clara
@@ -59,7 +62,10 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
 | `/app/p/{id}` | `GET /candura/v1/views/p/{id}` |
 | `/app/example/{Componente}` | o exemplo do catálogo (testes visuais, sem servidor) |
 
-- A query vai inteira à API, e a `ParamBar` refaz o mesmo GET com a query alterada. O `fetch` vai à mesma origem com
+- A query vai inteira à API, e a `ParamBar` refaz o mesmo GET com a query alterada. Na rota por URI, quando a tela nova
+  chega, a query dela passa à barra de endereços (`history.replaceState`, sem entrada no histórico): recarregar, ou voltar
+  de um link, reabre com a mesma escolha. Nas rotas de token e de publicação, não: a `ParamBar` manda também os valores que
+  o link fixou, e eles não saem dele. O `fetch` vai à mesma origem com
   `credentials: "same-origin"`: o cookie `candura_session` (HttpOnly) vai junto, e o app não guarda nada em
   `localStorage` nem em `sessionStorage`.
 - O 404 da API mostra a página fixa, centrada: o título "Esta tela não está disponível." e o subtítulo "Peça o link de
@@ -94,6 +100,9 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
   folhas construídas): o React, o Recharts e o tema da surface usam o CSSOM. O Markdown alinha as colunas de tabela por
   classe (`cd-align-left|center|right`), e não pelo `style` que o markdown-it escreveria. O e2e abre cada exemplo do
   catálogo sob a CSP do serviço e falha com qualquer `securitypolicyviolation`.
+- **Limites conhecidos da `ParamBar` em botões, para a 0.2.5.** (1) As datas digitadas em "Outro período" e ainda não
+  aplicadas se perdem se a resposta de uma troca anterior chega: a surface nova monta outra barra. (2) Depois do 400, o
+  botão escolhido continua marcado, com a tela anterior à vista.
 - **Limite conhecido: o `Text` do Basic com `weight`.** O `Text` do `@a2ui/web_core` escreve `style="flex: N;"` como
   atributo (Lit) quando o componente traz `weight` numérico, e a CSP o recusa: o texto aparece, sem o `flex-grow` da
   `Row`/`Column` (nos demais componentes do Basic, o `weight` não tem efeito nesta versão). Nenhum exemplo do catálogo

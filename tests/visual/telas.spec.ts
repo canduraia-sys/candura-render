@@ -196,3 +196,33 @@ test("no Markdown, a lista mostra o marcador, e o título do texto não passa do
   expect(await tamanho(".cd-markdown h3")).toBeLessThan(await tamanho(".cd-panel-title"));
   for (const titulo of ["h3", "h4"]) expect(Number(await estilo(`.cd-markdown ${titulo}`, "fontWeight"))).toBeGreaterThanOrEqual(600);
 });
+
+test("na rota por URI, o período escolhido fica no endereço, e o voltar da ficha reabre nele; no link assinado, não", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "não depende da largura");
+  const pedidos: string[] = [];
+  await page.route(/\/candura\/v1\/views/, async (rota) => {
+    const query = new URL(rota.request().url()).searchParams;
+    pedidos.push(query.toString());
+    await rota.fulfill({ json: { protocol: "v0.9.1", surfaceId: "tela", state: "ready", messages: PERIODO(query.has("de")) } });
+  });
+  await page.goto("/app/views?uri=tela&aluno=b1&de=2026-10-19&ate=2026-12-18");
+  await page.getByRole("button", { name: "Anterior" }).click();
+  await expect(page).toHaveURL(/\/app\/views\?uri=tela&aluno=b1&bloco=1$/);
+  await page.getByRole("link", { name: "Ficha" }).first().click();
+  await expect(page).toHaveURL(/\/app\/views\/a1$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/&bloco=1$/);
+  await expect.poll(() => pedidos.at(-1)).toBe("uri=tela&aluno=b1&bloco=1");
+
+  await page.goto("/app/views/token?uri=tela");
+  await page.getByRole("button", { name: "Anterior" }).click();
+  await expect.poll(() => pedidos.at(-1)).toBe("uri=tela&bloco=1");
+  await expect(page.getByText("Tela atualizada.")).toBeAttached();
+  await expect(page).toHaveURL(/\/app\/views\/token\?uri=tela$/);
+});
+
+test("a lista sem item não deixa o espaço de uma seção", async ({ page }) => {
+  await abrir(page, PERIODO(false, []));
+  const [kpis, barras] = [(await page.locator(".cd-stat").last().boundingBox())!, (await page.locator(".cd-panel").first().boundingBox())!];
+  expect(barras.y - (kpis.y + kpis.height)).toBeCloseTo(16, 0);
+});

@@ -49,9 +49,12 @@ function viewError(error: Error, retry: () => void) {
   );
 }
 
+/** O período escolhido fica na barra de endereços, sem entrada nova no histórico: o "voltar" da ficha cai nele. */
+const keepQuery = (search: string) => window.history.replaceState(window.history.state, "", `${window.location.pathname}${search}`);
+
 function App() {
   const route = routeOf(window.location.pathname, window.location.search);
-  if (route.kind === "view") return <CanduraView url={route.api} allowedOrigins={ORIGINS} renderError={viewError} />;
+  if (route.kind === "view") return <CanduraView url={route.api} allowedOrigins={ORIGINS} renderError={viewError} onQuery={route.byUri && keepQuery} />;
   if (route.kind === "example") {
     const messages = examples[`../../../catalog/candura/v1/examples/${route.name}.json`]?.default;
     return messages ? <CanduraSurface messages={messages} allowedOrigins={ORIGINS} /> : <p>Exemplo inexistente.</p>;
