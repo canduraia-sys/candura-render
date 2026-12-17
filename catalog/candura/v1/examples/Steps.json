@@ -1,0 +1,37 @@
+[
+  {"version": "v0.9.1", "createSurface": {"surfaceId": "example-steps", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "serif"}}},
+  {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-steps", "components": [
+    {"id": "root", "component": "Steps", "skippable": true, "steps": [
+      {"title": "Como funciona", "child": "c_como", "next": "Ver um exemplo"},
+      {"title": "Um exemplo", "child": "c_exemplo"},
+      {"title": {"path": "/fim/nome"}, "child": "c_fim"}
+    ]},
+    {"id": "c_como", "component": "Column", "children": ["r_como", "p_etapas"]},
+    {"id": "r_como", "component": "RichText", "variant": "h2", "spans": [{"text": "Anote a aula. "}, {"text": "Confira", "mark": "accent"}, {"text": " depois."}]},
+    {"id": "p_etapas", "component": "Panel", "child": "tl_etapas"},
+    {"id": "tl_etapas", "component": "Timeline", "items": {"path": "/etapas"}},
+    {"id": "c_exemplo", "component": "Column", "children": ["p_conversa", "t_exemplo"]},
+    {"id": "p_conversa", "component": "Panel", "tone": "primary", "child": "c_conversa"},
+    {"id": "c_conversa", "component": "Column", "children": ["m_diz", "m_recebe"]},
+    {"id": "m_diz", "component": "Message", "side": "sent", "label": "Você diz", "voice": "1:20", "child": "r_diz"},
+    {"id": "r_diz", "component": "RichText", "spans": {"path": "/conversa/diz"}},
+    {"id": "m_recebe", "component": "Message", "side": "received", "label": "Você recebe", "child": "r_recebe"},
+    {"id": "r_recebe", "component": "RichText", "spans": {"path": "/conversa/recebe"}},
+    {"id": "t_exemplo", "component": "Text", "variant": "caption", "text": "Exemplo fictício."},
+    {"id": "c_fim", "component": "Column", "children": ["r_fim", "l_fim"]},
+    {"id": "r_fim", "component": "RichText", "variant": "h2", "spans": [{"text": "Tudo pronto."}]},
+    {"id": "l_fim", "component": "Link", "variant": "button", "label": "Abrir o painel", "view": "view:///global:candura/Publicacoes"}
+  ]}},
+  {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-steps", "path": "/", "value": {
+    "etapas": [
+      {"marker": "1", "title": "Você anota", "badge": {"text": "Você", "tone": "primary"}, "description": "Por voz ou por texto, logo depois da aula."},
+      {"marker": "2", "title": "O resumo chega", "badge": {"text": "Assistente"}, "description": "Com o que faltou marcado."},
+      {"marker": "✓", "title": "Você confere", "badge": {"text": "Você", "tone": "primary"}, "tone": "success", "description": "Só então ele vale."}
+    ],
+    "conversa": {
+      "diz": [{"text": "Aula de hoje com "}, {"text": "nome do aluno", "mark": "placeholder"}, {"text": ": leu duas páginas."}],
+      "recebe": [{"text": "Resumo 1. ", "mark": "strong"}, {"text": "Leu "}, {"text": "uma página", "mark": "removed"}, {"text": " "}, {"text": "duas páginas", "mark": "added"}, {"text": "."}]
+    },
+    "fim": {"nome": "Tudo pronto"}
+  }}}
+]

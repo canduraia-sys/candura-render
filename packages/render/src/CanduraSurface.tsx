@@ -36,12 +36,17 @@ export interface CanduraSurfaceProps {
   onParams?: (params: ParamValues) => void;
   /** A surface nova está a caminho: esta fica à vista, com os dados esmaecidos (`aria-busy`). */
   busy?: boolean;
+  /**
+   * O Voltar do navegador volta um passo do `Steps` (uma entrada no histórico por passo, sem mudar a URL). Sem ela, o
+   * `Steps` não toca no histórico, que é da página que hospeda a surface.
+   */
+  stepHistory?: boolean;
 }
 
-export function CanduraSurface({ messages, allowedOrigins = [], onParams, busy }: CanduraSurfaceProps) {
+export function CanduraSurface({ messages, allowedOrigins = [], onParams, busy, stepHistory }: CanduraSurfaceProps) {
   const { surface, theme } = useMemo(() => surfaceOf(messages), [messages]);
   const focusBack = useRef<string>(undefined);
-  const options = useMemo(() => ({ allowedOrigins, onParams, focusBack }), [allowedOrigins, onParams]);
+  const options = useMemo(() => ({ allowedOrigins, onParams, focusBack, stepHistory }), [allowedOrigins, onParams, stepHistory]);
   if (!surface) return <p className="cd-empty">Surface sem createSurface.</p>;
   return (
     <RenderContext.Provider value={options}>
@@ -96,6 +101,8 @@ export interface CanduraViewProps extends FetchOptions {
    * do próprio app: num link assinado, a `ParamBar` manda também os valores que ele fixou.
    */
   onQuery?: (search: string) => void;
+  /** Uma entrada no histórico do navegador por passo do `Steps` (veja `CanduraSurfaceProps`). */
+  stepHistory?: boolean;
 }
 
 /**
@@ -105,7 +112,7 @@ export interface CanduraViewProps extends FetchOptions {
  * espera é só da abertura; na troca, a tela anterior continua. A surface recebida que não se desenha oferece recarregar a
  * página.
  */
-export function CanduraView({ url, allowedOrigins, renderError, onQuery, ...fetchOptions }: CanduraViewProps) {
+export function CanduraView({ url, allowedOrigins, renderError, onQuery, stepHistory, ...fetchOptions }: CanduraViewProps) {
   const [current, setCurrent] = useState(url);
   useEffect(() => setCurrent(url), [url]);
   const { status, response, retry } = useViewSurface(current, fetchOptions);
@@ -135,6 +142,7 @@ export function CanduraView({ url, allowedOrigins, renderError, onQuery, ...fetc
             allowedOrigins={allowedOrigins}
             onParams={(params) => setCurrent(withQuery(current, params))}
             busy={updating}
+            stepHistory={stepHistory}
           />
         </SurfaceBoundary>
       )}

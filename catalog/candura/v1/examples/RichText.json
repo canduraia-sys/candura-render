@@ -1,0 +1,14 @@
+[
+  {"version": "v0.9.1", "createSurface": {"surfaceId": "example-richtext", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "serif"}}},
+  {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-richtext", "components": [
+    {"id": "root", "component": "Column", "children": ["r_titulo", "r_secao", "r_texto", "r_comando", "r_nota"]},
+    {"id": "r_titulo", "component": "RichText", "variant": "h2", "spans": [{"text": "O resumo é "}, {"text": "seu", "mark": "accent"}, {"text": "."}]},
+    {"id": "r_secao", "component": "RichText", "variant": "h3", "spans": [{"text": "O que mudou"}]},
+    {"id": "r_texto", "component": "RichText", "spans": {"path": "/texto"}},
+    {"id": "r_comando", "component": "RichText", "spans": [{"text": "/resumo", "mark": "code"}, {"text": " abre o último resumo."}]},
+    {"id": "r_nota", "component": "RichText", "variant": "caption", "spans": [{"text": "Nada vale antes de "}, {"text": "você conferir", "mark": "strong"}, {"text": "."}]}
+  ]}},
+  {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-richtext", "path": "/", "value": {
+    "texto": [{"text": "Aula de "}, {"text": "quarenta", "mark": "removed"}, {"text": " "}, {"text": "trinta minutos", "mark": "added"}, {"text": " com "}, {"text": "nome do aluno", "mark": "placeholder"}, {"text": ". Leu <b>duas</b> páginas."}]
+  }}}
+]

@@ -5,7 +5,7 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 
 | Pasta | Conteúdo |
 | :--- | :--- |
-| `packages/render` | `@candura/a2ui-render-shadcn`: o catálogo composto (`canduraCatalog`, `supportedCatalogIds`), os componentes de dados (`Chart` sobre Recharts, `Table`, `Stat`, `Badge`, `Timeline`, `WeekGrid`, `Markdown` sanitizado, `Link` restrito às origens, `ParamBar`), os de composição (`Hero`, `Panel`), o tema por tokens e o cliente das rotas (`CanduraView`, `CanduraSurface`). |
+| `packages/render` | `@candura/a2ui-render-shadcn`: o catálogo composto (`canduraCatalog`, `supportedCatalogIds`), os componentes de dados (`Chart` sobre Recharts, `Table`, `Stat`, `Badge`, `Timeline`, `WeekGrid`, `Markdown` sanitizado, `Link` restrito às origens, `ParamBar`), os de composição (`Hero`, `Panel`), os de apresentação guiada (`Steps`, `Message`, `RichText`), o tema por tokens e o cliente das rotas (`CanduraView`, `CanduraSurface`). |
 | `apps/viewer` | View Viewer (página única): fonte colada, URI do registry ou endpoint, com dados simulados pelo SDK (`POST /candura/v1/a2ui/preview`); abas de mensagens, modelo e problemas. Servido pelo frontend em `/candura/v1/a2ui/viewer` (nginx, alvo `dev` do `Dockerfile.frontend` do `candura-core`); em desenvolvimento, `pnpm --filter @candura/a2ui-viewer dev` (porta 5174, proxy de `/candura`). |
 | `apps/app` | App web mínimo, com a base `/app/`: alvo dos links de view (o `public_url` do perfil `shadcn`) e dos testes. As rotas estão em [O app web](#o-app-web-base-app). |
 | `tests/visual` | Playwright (desktop e celular) sobre `catalog/candura/v1/examples/*.json` e sobre quatro telas inteiras de exemplo (`telas.ts`), com a conferência do contraste, do tamanho do texto, das formas e da rolagem lateral (`auditoria.ts`). |
@@ -41,6 +41,10 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | `Table` com `role` | Abaixo de 640 px **do contêiner** (e não da janela), lista; acima, tabela. Uma forma só no DOM. No item com destino, o alvo do toque é o item inteiro, com um link só, de nome "título rótulo"; a célula nula na `action` deixa o item sem seta e sem toque. O rótulo da ação só é escrito quando nenhuma coluna tem o papel `badge`; com ela, fica a seta. A ordenação e a paginação são as da tabela. |
 | `ParamBar` com `display: "chips"` | As opções em botões de 44 px (`aria-pressed`, num grupo com o nome do campo), no lugar da lista. Os campos do `clears` saem da linha: ficam atrás do botão "Outro período" ("Outros valores", se algum não for data), num formulário que pede todos e só vale no "Aplicar". Com um deles valendo, o botão dele é o marcado, e nenhuma opção; escolher uma opção os tira da query. |
 | `Timeline` com `link` | O item com destino é um alvo só, com um link, de nome "data título rótulo", o rótulo e a seta à direita. Sem destino, o item é o de sempre. Dentro do `Panel`, o tom é um ponto sobre a linha. |
+| `Steps` | Um passo à vista, com "Passo 2 de 9", as barras e os botões no pé da tela; `skippable` põe o "Pular". Todos os passos estão no documento (o que não é o corrente leva `hidden`), e a impressão mostra todos. Ao trocar, o foco vai ao passo, e o leitor de tela ouve o número e o nome. Com `stepHistory` (o app o liga), cada passo é uma entrada no histórico, sem mudar a URL: o Voltar do aparelho volta um passo, e recarregar mantém o lugar. Sem ela, o histórico da página que hospeda a surface não é tocado. |
+| `Message` | O balão com quem fala escrito acima; `sent` à direita, na tinta da `primaryColor`. `voice` é um desenho com a duração, sem tocador; o leitor de tela ouve "Mensagem de voz, 2:14". |
+| `RichText` | Cada trecho é um nó de texto: o HTML que vier nele aparece escrito. A marca desconhecida é texto comum, e o trecho fora da forma não aparece. `added` e `removed` levam "entrou:" e "saiu:" para o leitor de tela. |
+| `Timeline` com `marker` | A etapa de um processo: o número no lugar do ponto, sobre a linha, e a etiqueta (`badge`) ao lado do título. Sem `at`, não há data. |
 | `Chart` (em toda view) | Linha e contorno da área com 2 px. Até 31 linhas de dados, cada valor tem um ponto; com mais, só o que está sozinho entre nulos. Só com inteiros, o eixo não mostra fração nem sobra acima do maior valor. A legenda da série única de nome igual ao `title` não sai. |
 | `Link` | `button` e `card` têm 44 px de altura no mínimo. O destino não permitido aparece apagado, sem link. |
 
@@ -90,6 +94,9 @@ traz o `index.html` e a pasta `assets/` na raiz, como o serviço exige.
   hash no nome e é servido da própria origem. Com ele, o cabeçalho é o do produto: o logo e o nome (`VITE_CANDURA_PRODUCT`, ou
   "Candura" sem ele), sobre o fundo da página, sem a faixa coral. Sem ele, o cabeçalho de sempre. O caminho relativo, o arquivo
   que não existe e o formato fora da lista param o build.
+- As origens de fora a que os links podem levar vêm do `VITE_CANDURA_LINK_ORIGINS`, também do **build**: uma ou mais origens
+  https, sem caminho, separadas por vírgula (`https://t.me`). Sem ela, só a própria origem. O valor fora da forma para o build;
+  o link para uma origem não declarada aparece apagado.
 - O link de entrada do chat (`/candura/v1/identity/enter?t=…&next=…`) é do SDK: a página dele se envia sozinha, grava o
   cookie e leva a `/app/views?uri=…`. O botão "Entrar" é só a alternativa, para quando ela não pode se enviar (sem
   script, ou aberta por outro site).

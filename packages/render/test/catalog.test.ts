@@ -27,6 +27,6 @@ describe("catálogo Candura v1", () => {
 
   it("tem um exemplo por componente Candura", () => {
     const examples = readdirSync(resolve(ROOT, "examples")).map((file: string) => file.replace(".json", "")).sort();
-    expect(examples).toEqual(["Badge", "Chart", "Hero", "Link", "Markdown", "Panel", "ParamBar", "Stat", "Table", "Timeline", "WeekGrid"]);
+    expect(examples).toEqual(["Badge", "Chart", "Hero", "Link", "Markdown", "Message", "Panel", "ParamBar", "RichText", "Stat", "Steps", "Table", "Timeline", "WeekGrid"]);
   });
 });

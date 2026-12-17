@@ -1,0 +1,15 @@
+[
+  {"version": "v0.9.1", "createSurface": {"surfaceId": "example-message", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "serif"}}},
+  {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-message", "components": [
+    {"id": "root", "component": "Column", "children": ["m_voz", "m_resposta"]},
+    {"id": "m_voz", "component": "Message", "side": "sent", "label": "Você diz", "voice": {"path": "/voz"}, "child": "t_voz"},
+    {"id": "t_voz", "component": "Text", "text": {"path": "/pedido"}},
+    {"id": "m_resposta", "component": "Message", "label": "Você recebe", "child": "c_resposta"},
+    {"id": "c_resposta", "component": "Column", "children": ["t_resposta", "b_resposta"]},
+    {"id": "t_resposta", "component": "Text", "text": "Anotado. O resumo da aula está pronto para conferir."},
+    {"id": "b_resposta", "component": "Badge", "text": "Resumo 1", "tone": "success"}
+  ]}},
+  {"version": "v0.9.1", "updateDataModel": {"surfaceId": "example-message", "path": "/", "value": {
+    "voz": "1:20", "pedido": "Na aula de hoje, a turma leu duas páginas."
+  }}}
+]

@@ -226,3 +226,35 @@ test("a lista sem item não deixa o espaço de uma seção", async ({ page }) =>
   const [kpis, barras] = [(await page.locator(".cd-stat").last().boundingBox())!, (await page.locator(".cd-panel").first().boundingBox())!];
   expect(barras.y - (kpis.y + kpis.height)).toBeCloseTo(16, 0);
 });
+
+test("a apresentação guiada: um passo por vez sob a CSP do serviço, pelo teclado e pelo Voltar do navegador", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "as larguras são do próprio teste");
+  const erros: string[] = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+  page.on("console", (mensagem) => mensagem.type() === "error" && erros.push(mensagem.text()));
+  await page.route("**/app/example/Steps", async (rota) => {
+    const resposta = await rota.fetch();
+    await rota.fulfill({ response: resposta, headers: { ...resposta.headers(), "content-security-policy": "default-src 'self'" } });
+  });
+  await page.goto("/app/example/Steps");
+  const passo = page.getByRole("group", { name: /^Passo \d de 3/ });
+  for (const [numero, botao] of [["1", "Ver um exemplo"], ["2", "Próximo"], ["3", undefined]] as const) {
+    await expect(passo).toHaveAccessibleName(new RegExp(`^Passo ${numero} de 3`));
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 700 });
+      expect(await textosIlegiveis(page, ".cd-surface"), `passo ${numero}, ${width} px`).toEqual([]);
+      await expect.poll(() => conteudoCortado(page, ".cd-page"), `passo ${numero}, ${width} px`).toEqual([]);
+    }
+    if (!botao) break;
+    await page.getByRole("button", { name: botao }).focus();
+    await page.keyboard.press("Enter");
+  }
+  await expect(passo).toBeFocused();
+  await page.goBack();
+  await expect(passo).toHaveAccessibleName("Passo 2 de 3: Um exemplo");
+  await page.reload();
+  await expect(passo).toHaveAccessibleName("Passo 2 de 3: Um exemplo");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText("Tudo pronto.")).toBeVisible(); // o papel mostra todos os passos
+  expect(erros).toEqual([]);
+});

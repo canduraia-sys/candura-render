@@ -3,7 +3,7 @@
   "$id": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json",
   "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json",
   "title": "Candura v1",
-  "description": "Catálogo Candura v1 (REQ-A2UI-02): o catálogo Basic do A2UI v0.9 por inteiro, por referência, mais os componentes de dados Chart, Table, Stat, Badge, Timeline, WeekGrid, Markdown, Link e ParamBar, e os de composição Hero e Panel. Fonte única: o renderer recebe uma cópia por script (_scripts/a2ui_publish_catalog.py). Evolução aditiva; nada sai sem 'deprecated' antes.",
+  "description": "Catálogo Candura v1 (REQ-A2UI-02): o catálogo Basic do A2UI v0.9 por inteiro, por referência, mais os componentes de dados Chart, Table, Stat, Badge, Timeline, WeekGrid, Markdown, Link e ParamBar, os de composição Hero e Panel, e os de apresentação guiada Steps, Message e RichText. Fonte única: o renderer recebe uma cópia por script (_scripts/a2ui_publish_catalog.py). Evolução aditiva; nada sai sem 'deprecated' antes.",
   "components": {
     "Text": {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/components/Text"},
     "Image": {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/components/Image"},
@@ -138,7 +138,7 @@
 
     "Timeline": {
       "type": "object",
-      "description": "Lista cronológica de eventos (mais recente primeiro).",
+      "description": "Lista cronológica de eventos (mais recente primeiro) ou, com os itens sem 'at', as etapas de um processo, em ordem.",
       "allOf": [
         {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
         {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
@@ -287,6 +287,65 @@
         }
       ],
       "unevaluatedProperties": false
+    },
+
+    "Steps": {
+      "type": "object",
+      "description": "Passos em sequência, um à vista por vez, com o progresso, 'Próximo' e 'Voltar' no cliente. Para uma apresentação guiada; não é formulário, e nada vai ao servidor.",
+      "allOf": [
+        {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
+        {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
+        {
+          "type": "object",
+          "properties": {
+            "component": {"const": "Steps"},
+            "steps": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/Step"}},
+            "skippable": {"type": "boolean", "default": false, "description": "Mostra 'Pular', que leva ao último passo."}
+          },
+          "required": ["component", "steps"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+
+    "Message": {
+      "type": "object",
+      "description": "Uma mensagem de conversa, para ilustrar o que se diz e o que se recebe. Não é canal: nada é enviado.",
+      "allOf": [
+        {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
+        {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
+        {
+          "type": "object",
+          "properties": {
+            "component": {"const": "Message"},
+            "side": {"type": "string", "enum": ["sent", "received"], "default": "received", "description": "De quem é: 'sent', de quem usa; 'received', da aplicação."},
+            "label": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "Quem fala, escrito acima do balão: o lado nunca é a única informação."},
+            "voice": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "A duração de uma mensagem de voz (\"1:20\"), ao lado de uma onda ilustrativa. Não há tocador nem som."},
+            "child": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentId", "description": "O conteúdo do balão: um componente só; para vários, uma Column."}
+          },
+          "required": ["component", "label", "child"]
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+
+    "RichText": {
+      "type": "object",
+      "description": "Um texto com trechos marcados. Sem HTML nem Markdown: cada trecho é texto puro, com no máximo uma marca da lista.",
+      "allOf": [
+        {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentCommon"},
+        {"$ref": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json#/$defs/CatalogComponentCommon"},
+        {
+          "type": "object",
+          "properties": {
+            "component": {"const": "RichText"},
+            "spans": {"$ref": "#/$defs/DynamicSpans"},
+            "variant": {"type": "string", "enum": ["body", "h2", "h3", "caption"], "default": "body", "description": "O nível do texto. O título principal da página é do Hero."}
+          },
+          "required": ["component", "spans"]
+        }
+      ],
+      "unevaluatedProperties": false
     }
   },
 
@@ -333,6 +392,38 @@
         "text": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString"},
         "tone": {"$ref": "#/$defs/DynamicTone"}
       },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "Span": {
+      "type": "object",
+      "description": "Um trecho do RichText. O espaço entre trechos faz parte do texto deles.",
+      "properties": {
+        "text": {"type": "string", "minLength": 1},
+        "mark": {"type": "string", "enum": ["accent", "strong", "placeholder", "added", "removed", "code"], "description": "'accent': o destaque do tema; 'strong': negrito; 'placeholder': o lugar de um dado que falta ou que a pessoa preenche; 'added' e 'removed': o que entrou e o que saiu de um texto (o leitor de tela ouve a diferença); 'code': um comando ou um código."}
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "DynamicSpans": {
+      "description": "Lista de trechos: literal ou binding para uma lista do modelo de dados, na mesma forma.",
+      "oneOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/Span"}}, {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DataBinding"}]
+    },
+    "Step": {
+      "type": "object",
+      "description": "Um passo do Steps.",
+      "properties": {
+        "title": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "O nome do passo, que o leitor de tela ouve ao chegar nele. Não aparece escrito: o título à vista é do 'child'."},
+        "child": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/ComponentId", "description": "O conteúdo do passo: um componente só; para vários, uma Column."},
+        "next": {"$ref": "https://a2ui.org/specification/v0_9/common_types.json#/$defs/DynamicString", "description": "O rótulo do botão que avança, neste passo. Ausente: 'Próximo'."}
+      },
+      "required": ["title", "child"],
+      "additionalProperties": false
+    },
+    "BadgeValue": {
+      "type": "object",
+      "description": "Etiqueta curta num valor do modelo de dados.",
+      "properties": {"text": {"type": "string"}, "tone": {"$ref": "#/$defs/Tone"}},
       "required": ["text"],
       "additionalProperties": false
     },
@@ -394,7 +485,9 @@
     "TimelineItem": {
       "type": "object",
       "properties": {
-        "at": {"type": "string", "description": "Instante ISO 8601."},
+        "at": {"type": "string", "description": "Instante ISO 8601. Sem ele, o item é uma etapa, e não um evento."},
+        "marker": {"type": "string", "minLength": 1, "maxLength": 3, "description": "Texto curto no lugar do ponto (\"1\", \"ii\", \"✓\"). O leitor de tela não o lê: a ordem já é a da lista. No item com `link`, não aparece."},
+        "badge": {"$ref": "#/$defs/BadgeValue", "description": "Etiqueta ao lado do título (quem faz a etapa)."},
         "title": {"type": "string"},
         "description": {"type": "string"},
         "icon": {"type": "string", "description": "Nome de ícone do tema (\"check\", \"alert\")."},
@@ -402,7 +495,7 @@
         "bullets": {"type": "array", "items": {"type": "string"}},
         "link": {"$ref": "#/$defs/LinkTarget", "description": "Destino do item: o item inteiro é o alvo do toque, com um link só, cujo nome acessível junta a data, o 'title' e o rótulo. O item sem destino não o traz (ou traz nulo, no modelo de dados)."}
       },
-      "required": ["at", "title"],
+      "required": ["title"],
       "additionalProperties": false
     },
     "WeekDay": {
@@ -472,7 +565,8 @@
         {"$ref": "#/components/Chart"}, {"$ref": "#/components/Table"}, {"$ref": "#/components/Stat"},
         {"$ref": "#/components/Badge"}, {"$ref": "#/components/Timeline"}, {"$ref": "#/components/WeekGrid"},
         {"$ref": "#/components/Markdown"}, {"$ref": "#/components/Link"}, {"$ref": "#/components/ParamBar"},
-        {"$ref": "#/components/Hero"}, {"$ref": "#/components/Panel"}
+        {"$ref": "#/components/Hero"}, {"$ref": "#/components/Panel"}, {"$ref": "#/components/Steps"},
+        {"$ref": "#/components/Message"}, {"$ref": "#/components/RichText"}
       ],
       "discriminator": {"propertyName": "component"}
     },

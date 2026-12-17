@@ -4,10 +4,12 @@ import { CanduraAppHeader, CanduraSurface, CanduraView, CanduraViewError, ViewRe
 import "@candura/a2ui-render-shadcn/styles.css";
 import logo from "virtual:candura-logo";
 import "./app.css";
+import { linkOrigins } from "./link-origins";
 import { routeOf } from "./routes";
 
 const examples = import.meta.glob<{ default: Record<string, unknown>[] }>("../../../catalog/candura/v1/examples/*.json", { eager: true });
-const ORIGINS = [window.location.origin];
+/** A própria origem e as de fora que o build declara (`VITE_CANDURA_LINK_ORIGINS`). */
+const ORIGINS = [window.location.origin, ...linkOrigins(import.meta.env.VITE_CANDURA_LINK_ORIGINS)];
 /** O nome no cabeçalho: o `VITE_CANDURA_PRODUCT` do build (vazio ou ausente: o padrão). O `logo` é o do `VITE_CANDURA_LOGO`. */
 const PRODUCT = import.meta.env.VITE_CANDURA_PRODUCT || undefined;
 const BASE = import.meta.env.BASE_URL;
@@ -54,10 +56,10 @@ const keepQuery = (search: string) => window.history.replaceState(window.history
 
 function App() {
   const route = routeOf(window.location.pathname, window.location.search);
-  if (route.kind === "view") return <CanduraView url={route.api} allowedOrigins={ORIGINS} renderError={viewError} onQuery={route.byUri && keepQuery} />;
+  if (route.kind === "view") return <CanduraView url={route.api} allowedOrigins={ORIGINS} renderError={viewError} onQuery={route.byUri && keepQuery} stepHistory />;
   if (route.kind === "example") {
     const messages = examples[`../../../catalog/candura/v1/examples/${route.name}.json`]?.default;
-    return messages ? <CanduraSurface messages={messages} allowedOrigins={ORIGINS} /> : <p>Exemplo inexistente.</p>;
+    return messages ? <CanduraSurface messages={messages} allowedOrigins={ORIGINS} stepHistory /> : <p>Exemplo inexistente.</p>;
   }
   return <p>Abra um link de view ({BASE}views…) ou de publicação ({BASE}p/…).</p>;
 }

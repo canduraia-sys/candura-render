@@ -7,7 +7,9 @@ import { hrefOf, textOf } from "./cells";
 import { Chevron } from "./Chevron";
 
 interface Item {
-  at: string;
+  at?: string;
+  marker?: string;
+  badge?: { text?: string; tone?: string };
   title: string;
   description?: string;
   icon?: string;
@@ -20,9 +22,17 @@ interface Item {
 function Content({ item, href, label }: { item: Item; href?: string; label?: string }) {
   const heading = (
     <>
-      <time className="cd-caption">{formatDate(item.at)}</time>
-      {href ? " " : null}
+      {item.at ? <time className="cd-caption">{formatDate(item.at)}</time> : null}
+      {item.at && href ? " " : null}
       <strong>{item.title}</strong>
+      {item.badge?.text ? (
+        <>
+          {" "}
+          <span className="cd-badge" data-tone={toneOf(item.badge.tone)}>
+            {item.badge.text}
+          </span>
+        </>
+      ) : null}
     </>
   );
   return (
@@ -52,6 +62,21 @@ function Content({ item, href, label }: { item: Item; href?: string; label?: str
   );
 }
 
+/** O item sem destino; com `marker` (a etapa de um processo), o número fica no lugar do ponto, fora da leitura de tela. */
+function Plain({ item }: { item: Item }) {
+  if (!item.marker) return <Content item={item} />;
+  return (
+    <>
+      <span className="cd-timeline-marker" aria-hidden="true">
+        {item.marker}
+      </span>
+      <div className="cd-timeline-main">
+        <Content item={item} />
+      </div>
+    </>
+  );
+}
+
 /** Linha do tempo, na ordem dos itens (o servidor ordena). O item com `link` é um alvo só, como o da `Table` em lista. */
 export const Timeline = createComponentImplementation(TimelineApi, ({ props }) => {
   const { allowedOrigins } = useRenderOptions();
@@ -63,7 +88,7 @@ export const Timeline = createComponentImplementation(TimelineApi, ({ props }) =
         const href = hrefOf(item.link, allowedOrigins);
         const label = textOf(item.link);
         return (
-          <li key={`${item.at}-${index}`} className="cd-timeline-item" data-tone={toneOf(item.tone)} data-link={href ? "true" : undefined}>
+          <li key={`${item.at ?? ""}-${index}`} className="cd-timeline-item" data-tone={toneOf(item.tone)} data-link={href ? "true" : undefined} data-marker={item.marker && !href ? "true" : undefined}>
             {href ? (
               <>
                 <div className="cd-timeline-main">
@@ -75,7 +100,7 @@ export const Timeline = createComponentImplementation(TimelineApi, ({ props }) =
                 </span>
               </>
             ) : (
-              <Content item={item} />
+              <Plain item={item} />
             )}
           </li>
         );

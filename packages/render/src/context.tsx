@@ -15,6 +15,8 @@ export interface RenderOptions {
   onParams?: (params: ParamValues) => void;
   /** O id do controle da `ParamBar` que pediu a surface nova: ela monta outra barra, e o foco volta a ele. */
   focusBack?: MutableRefObject<string | undefined>;
+  /** O `Steps` põe uma entrada por passo no histórico do navegador. Só para a página que é do próprio app. */
+  stepHistory?: boolean;
 }
 
 export const RenderContext = createContext<RenderOptions>({ allowedOrigins: [] });

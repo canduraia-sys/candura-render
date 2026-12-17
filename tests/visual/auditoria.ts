@@ -55,7 +55,7 @@ export function textosSobreFormas(page: Page, raiz: string): Promise<string[]> {
     while (textos.nextNode()) {
       const pai = textos.currentNode.parentElement!;
       // Os cartões têm fundo próprio por cima das formas, e o cabeçalho do SDK também.
-      if (!textos.currentNode.textContent!.trim() || pai.closest(".cd-visually-hidden, .cd-card, .cd-panel, .cd-item, .cd-badge, .cd-link-button, .cd-chip, .cd-app-header:not(.cd-app-header-own)")) continue;
+      if (!textos.currentNode.textContent!.trim() || pai.closest(".cd-visually-hidden, .cd-card, .cd-panel, .cd-item, .cd-badge, .cd-link-button, .cd-chip, .cd-steps-skip, .cd-app-header:not(.cd-app-header-own)")) continue;
       const faixa = document.createRange();
       faixa.selectNodeContents(textos.currentNode);
       for (const caixa of faixa.getClientRects()) {

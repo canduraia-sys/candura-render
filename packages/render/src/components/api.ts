@@ -75,6 +75,17 @@ export const HeroApi = {
     titleAccent: text, subtitle: text, children: S.ChildList.optional(), decorated: z.boolean().optional(),
   }),
 };
+export const StepsApi = {
+  name: "Steps",
+  schema: z.object({
+    steps: z.array(z.object({ title: S.DynamicString, child: S.ComponentId, next: text })), skippable: z.boolean().optional(),
+  }),
+};
+export const MessageApi = {
+  name: "Message",
+  schema: z.object({ side: z.string().optional(), label: S.DynamicString, voice: text, child: S.ComponentId }),
+};
+export const RichTextApi = { name: "RichText", schema: z.object({ spans: S.DynamicValue, variant: z.string().optional() }) };
 export const PanelApi = {
   name: "Panel",
   schema: z.object({
