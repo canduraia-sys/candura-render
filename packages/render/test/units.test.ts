@@ -27,6 +27,13 @@ describe("origens e Markdown", () => {
     for (const lado of ["left", "center", "right"]) expect(html.match(new RegExp(`class="cd-align-${lado}"`, "g"))).toHaveLength(2);
     expect(html).toContain("<th>d</th>");
   });
+  it("os títulos do Markdown começam em h3, abaixo do h1 da página e do h2 do cartão, e mantêm a ordem entre si", () => {
+    const niveis = (fonte: string) => [...renderMarkdown(fonte, origens).matchAll(/<(h\d)>(.*?)<\/\1>/g)].map(([, nivel, titulo]) => `${nivel} ${titulo}`);
+    expect(niveis("# A\n\n## B\n\n### C\n\n#### D\n\n##### E\n\n# F")).toEqual(["h3 A", "h4 B", "h5 C", "h6 D", "h6 E", "h3 F"]);
+    expect(niveis("## A\n\n### B")).toEqual(["h3 A", "h4 B"]);
+    expect(niveis("### A")).toEqual(["h3 A"]);
+    expect(niveis("#### A\n\n##### B")).toEqual(["h3 A", "h4 B"]);
+  });
   it("Markdown escapa HTML e corta links e imagens de fora", () => {
     const html = renderMarkdown('**ok** <script>x</script> [a](https://evil.io) [b](https://app.acme.io/p) ![i](https://app.acme.io/i.png)', origens);
     expect(html).toContain("<strong>ok</strong>");

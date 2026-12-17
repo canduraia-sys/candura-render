@@ -117,8 +117,9 @@
 .cd-surface h2 { font-size: 1.5rem; font-weight: 800; }
 .cd-surface h3 { font-size: 1.125rem; font-weight: 600; }
 .cd-surface .a2ui-text-caption, .cd-surface .a2ui-text-caption em { font-style: normal; color: var(--cd-muted); font-size: 0.875rem; }
-/* A surface nunca força a largura do contêiner (o `ResponsiveContainer` cresceria em laço numa coluna `1fr`). */
-.cd-surface { min-width: 0; }
+/* A surface nunca força a largura do contêiner (o `ResponsiveContainer` cresceria em laço numa coluna `1fr`), e a palavra
+   que não cabe na linha (um endereço) quebra: com o `Hero` decorado, a página não rola para o lado. */
+.cd-surface { min-width: 0; overflow-wrap: break-word; }
 .cd-page-main { min-width: 0; }
 
 [data-tone="neutral"] { --cd-tone: var(--cd-tone-neutral); --cd-wash: var(--cd-wash-neutral); }
@@ -179,7 +180,12 @@
   border-radius: calc(var(--cd-radius) / 2); background: color-mix(in srgb, var(--cd-tone, var(--cd-tone-neutral)) 14%, transparent);
 }
 
+/* A tabela mais larga que o bloco rola dentro dele. */
+.cd-markdown { overflow-x: auto; }
 .cd-markdown :where(p, ul, ol) { margin: 0.25rem 0; }
+.cd-markdown :where(ul, ol) { padding-inline-start: 1.5rem; list-style: disc; }
+.cd-markdown :where(ol) { list-style: decimal; }
+.cd-markdown :where(h4, h5, h6) { font-weight: 600; }
 /* O alinhamento das colunas de tabela do Markdown, por classe (a CSP do serviço recusa o `style` inline). */
 .cd-markdown .cd-align-left { text-align: left; }
 .cd-markdown .cd-align-center { text-align: center; }
@@ -277,7 +283,7 @@
 
 .cd-link-button {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 2.75rem; padding: 0.5rem 1.25rem;
-  border-radius: 999px; background: var(--cd-primary-solid); color: #ffffff; font-size: 0.9375rem; font-weight: 700; text-align: center; text-decoration: none;
+  border-radius: 999px; background: var(--cd-primary-solid); color: #ffffff; font-size: 0.9375rem; font-weight: 700; text-align: center; text-decoration: none; overflow-wrap: anywhere;
 }
 a.cd-link-button:hover { background: color-mix(in srgb, var(--cd-primary-solid) 88%, black); }
 .cd-link-button.cd-link-disabled { background: color-mix(in srgb, var(--cd-tone-neutral) 10%, var(--cd-surface)); color: var(--cd-tone-neutral); }

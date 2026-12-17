@@ -1,6 +1,6 @@
 /**
  * Conferências de leitura de uma tela já desenhada, no navegador real: o contraste e o tamanho de cada texto, o texto sobre
- * as formas decorativas e a rolagem lateral.
+ * as formas decorativas, o conteúdo cortado e a rolagem lateral.
  */
 import type { Page } from "@playwright/test";
 
@@ -67,6 +67,40 @@ export function textosSobreFormas(page: Page, raiz: string): Promise<string[]> {
       }
     }
     return achados;
+  }, raiz);
+}
+
+/**
+ * O conteúdo de `raiz` que passa da borda de quem o corta (a tela, ou um `overflow: hidden | clip`) sem uma área de rolagem
+ * no meio do caminho: a pessoa não tem como chegar nele. Com o `clip` da `.cd-page`, a página nunca rola, e só isto o acha.
+ */
+export function conteudoCortado(page: Page, raiz: string): Promise<string[]> {
+  return page.evaluate((seletor) => {
+    const achados = new Set<string>();
+    const conferir = (nome: string, caixa: DOMRect, pai: Element | null) => {
+      let [esquerda, direita] = [caixa.left, caixa.right];
+      for (let acima = pai; acima; acima = acima.parentElement) {
+        const { overflowX, display } = getComputedStyle(acima);
+        if (display === "contents" || overflowX === "visible") continue;
+        const borda = acima.getBoundingClientRect();
+        if (overflowX !== "auto" && overflowX !== "scroll" && (esquerda < borda.left - 1 || direita > borda.right + 1)) return void achados.add(nome);
+        [esquerda, direita] = [Math.max(esquerda, borda.left), Math.min(direita, borda.right)];
+        if (overflowX === "auto" || overflowX === "scroll") [esquerda, direita] = [borda.left, borda.right];
+      }
+      if (esquerda < -1 || direita > document.documentElement.clientWidth + 1) achados.add(nome);
+    };
+    const area = document.querySelector(seletor)!;
+    const textos = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+    while (textos.nextNode()) {
+      const pai = textos.currentNode.parentElement!;
+      const texto = textos.currentNode.textContent!.trim();
+      if (!texto || pai.closest(".cd-visually-hidden, style, script")) continue;
+      const faixa = document.createRange();
+      faixa.selectNodeContents(textos.currentNode);
+      for (const caixa of faixa.getClientRects()) conferir(`${pai.closest("[class^=cd-]")?.className}: ${texto.slice(0, 40)}`, caixa, pai);
+    }
+    for (const desenho of area.querySelectorAll(".recharts-surface")) conferir("gráfico", desenho.getBoundingClientRect(), desenho.parentElement);
+    return [...achados];
   }, raiz);
 }
 

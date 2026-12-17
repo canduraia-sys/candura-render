@@ -1,6 +1,8 @@
 /**
  * Duas telas inteiras com os recursos do topo, do cartão e da lista, com conteúdo de exemplo: a de uso diário (`PAINEL`) e
- * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida; `LISTAS`, a `List` do Basic.
+ * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida; `LISTAS`, a `List` do
+ * Basic; `LARGA`, o conteúdo mais largo que a tela do celular; `TITULOS`, o
+ * Markdown com títulos e listas.
  */
 const CATALOGO = "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json";
 const TEMA = { primaryColor: "#0f7c7a", surfaceColor: "#ffffff", radius: "md", accentColor: "#ff7f6e", displayFont: "serif" };
@@ -124,4 +126,47 @@ export const LISTAS = tela(
     { id: "fora", component: "List", children: { path: "/faltas", componentId: "falta" } },
   ],
   { faltas: ["a duração da aula", "o que aconteceu depois do jogo, e quem mais estava na sala quando a atividade terminou"] },
+);
+
+const ENDERECO = `https://exemplo.org/${"caminho_sem_espaco_".repeat(8)}`;
+const COLUNAS = ["Antecedente", "Comportamento", "Consequência observada", "Duração aproximada"];
+const VALORES = ["pediu o brinquedo", "levantou da mesa", "retomou com apoio", "doze minutos"];
+const linha = (celulas: string[]) => `| ${celulas.join(" | ")} |`;
+
+export const LARGA = tela(
+  [
+    { id: "root", component: "Column", children: ["topo", "p_texto", "p_endereco", "solto", "t_larga", "kpis", "semana", "tempo", "grafico", "etiqueta", "l_texto", "l_botao", "l_cartao"] },
+    { id: "topo", component: "Hero", title: "Bruno", subtitle: ENDERECO, decorated: true },
+    { id: "p_texto", component: "Panel", title: "Texto da aula", child: "m_texto" },
+    { id: "m_texto", component: "Markdown", text: [linha(COLUNAS), linha(COLUNAS.map(() => "---")), linha(VALORES)].join("\n") },
+    { id: "p_endereco", component: "Panel", title: "Referência", child: "m_endereco" },
+    { id: "m_endereco", component: "Markdown", text: `Leia ${ENDERECO}\n\n- ${ENDERECO}` },
+    { id: "solto", component: "Text", text: ENDERECO },
+    { id: "t_larga", component: "Table", rows: { path: "/linhas" }, columns: COLUNAS.map((label, i) => ({ key: `c${i}`, label })) },
+    { id: "kpis", component: "Row", children: ["k_valor", "k_legenda"] },
+    { id: "k_valor", component: "Stat", label: "Horas no período todo", value: "1.234 de 10.000", format: "text", progress: 0.1 },
+    { id: "k_legenda", component: "Stat", label: "Referência", value: 3, caption: ENDERECO },
+    { id: "semana", component: "WeekGrid", title: "Agenda", days: { path: "/dias" }, statuses: [{ value: "a", label: "Agendado" }] },
+    { id: "tempo", component: "Timeline", items: [{ at: "2026-12-16", title: ENDERECO, description: ENDERECO, bullets: [ENDERECO] }] },
+    { id: "grafico", component: "Chart", variant: "bar", title: "Aulas", rows: { path: "/aulas" }, x: "mes", y: "total" },
+    { id: "etiqueta", component: "Badge", text: "Uma etiqueta comprida, com mais palavras do que cabem numa linha do celular" },
+    { id: "l_texto", component: "Link", label: ENDERECO, href: "/app/views/a" },
+    { id: "l_botao", component: "Link", variant: "button", label: ENDERECO, href: "/app/views/a" },
+    { id: "l_cartao", component: "Link", variant: "card", label: "Referência", description: ENDERECO, href: "/app/views/a" },
+  ],
+  {
+    linhas: [Object.fromEntries(VALORES.map((valor, i) => [`c${i}`, valor]))],
+    dias: ["Segunda", "Terça"].map((label) => ({ label, slots: [{ time: "08:00", status: "a", label: "Maximiliana-Constantinopla" }] })),
+    aulas: ["outubro", "novembro", "dezembro"].map((mes, i) => ({ mes, total: i + 3 })),
+  },
+);
+
+export const TITULOS = tela(
+  [
+    { id: "root", component: "Column", children: ["topo", "p"] },
+    { id: "topo", component: "Hero", title: "Bruno" },
+    { id: "p", component: "Panel", title: "Texto da aula", child: "m" },
+    { id: "m", component: "Markdown", text: "# Registro da aula\n\nTexto.\n\n## Atividades\n\n- leitura\n- jogo\n\n1. um\n2. dois" },
+  ],
+  {},
 );

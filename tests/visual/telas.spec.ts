@@ -1,11 +1,11 @@
 /**
  * As telas inteiras com `Hero`, `Panel`, `Stat`, `Link` e a `Table` em lista (`telas.ts`), no app: a imagem, a leitura
- * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nenhuma rolagem lateral e o toque no item inteiro. E, fora
+ * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nada cortado na borda e o toque no item inteiro. E, fora
  * delas, a leitura do link no texto e a `List` do Basic dentro do `Panel`.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
-import { CAPA, DOCUMENTO, LINKS, LISTAS, PAINEL } from "./telas";
+import { conteudoCortado, rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
+import { CAPA, DOCUMENTO, LARGA, LINKS, LISTAS, PAINEL, TITULOS } from "./telas";
 
 const TELAS = { painel: PAINEL, documento: DOCUMENTO, capa: CAPA };
 const LARGURAS = [320, 390, 480, 768, 1023, 1024, 1440];
@@ -38,7 +38,8 @@ for (const [nome, messages] of Object.entries(TELAS)) {
     for (const width of LARGURAS) {
       await page.setViewportSize({ width, height: 900 });
       expect(await textosSobreFormas(page, ".cd-page"), `${width} px`).toEqual([]);
-      expect(await rolagemLateral(page), `${width} px`).toBe(0);
+      // `poll`: o gráfico se mede de novo depois de mudar a largura.
+      await expect.poll(() => conteudoCortado(page, ".cd-page"), `${width} px`).toEqual([]); // com o `clip`, a rolagem seria sempre 0
     }
     // Num hospedeiro sem a `.cd-page`, as formas ficam dentro do `Hero`.
     await page.evaluate(() => document.querySelector(".cd-page")!.classList.remove("cd-page"));
@@ -49,6 +50,23 @@ for (const [nome, messages] of Object.entries(TELAS)) {
     }
   });
 }
+
+test("o conteúdo mais largo que a tela quebra ou rola no próprio bloco, e o teclado chega nele", async ({ page }, { project }) => {
+  test.skip(project.name !== "desktop", "as larguras são do próprio teste");
+  await abrir(page, LARGA);
+  for (const width of LARGURAS) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => conteudoCortado(page, ".cd-page"), `${width} px`).toEqual([]);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [bloco, texto] of [[".cd-markdown", "doze minutos"], [".cd-table-wrap", "doze minutos"]] as const) {
+    const area = page.locator(bloco).filter({ hasText: texto });
+    for (let toques = 0; toques < 20 && !(await area.evaluate((e) => e === document.activeElement)); toques++) await page.keyboard.press("Tab");
+    await expect(area).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => area.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+  }
+});
 
 test("a Table com papéis: lista no celular, tabela no desktop, e de volta ao girar a tela", async ({ page }, { project }) => {
   await abrir(page, PAINEL);
@@ -111,4 +129,15 @@ test("a List no Panel: alinhada ao título, com marcador nos textos; fora dele, 
     { marcador: false, recuoDaLista: 16, recuoDoItem: 16 },
   ]);
   await expect(page.locator(".cd-surface")).toHaveScreenshot("listas.png");
+});
+
+test("no Markdown, a lista mostra o marcador, e o título do texto não passa do título do cartão", async ({ page }) => {
+  await abrir(page, TITULOS);
+  const estilo = (seletor: string, propriedade: "listStyleType" | "fontSize" | "fontWeight") => page.locator(seletor).first().evaluate((e, p) => getComputedStyle(e)[p], propriedade);
+  expect(await estilo(".cd-markdown ul", "listStyleType")).toBe("disc");
+  expect(await estilo(".cd-markdown ol", "listStyleType")).toBe("decimal");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  const tamanho = async (seletor: string) => Number.parseFloat(await estilo(seletor, "fontSize"));
+  expect(await tamanho(".cd-markdown h3")).toBeLessThan(await tamanho(".cd-panel-title"));
+  for (const titulo of ["h3", "h4"]) expect(Number(await estilo(`.cd-markdown ${titulo}`, "fontWeight"))).toBeGreaterThanOrEqual(600);
 });
