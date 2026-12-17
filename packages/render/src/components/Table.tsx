@@ -1,45 +1,13 @@
 import { useMemo, useState } from "react";
 import { createComponentImplementation } from "@a2ui/react/v0_9";
-import { safeHref, useRenderOptions } from "../context";
-import { formatDate, formatValue } from "../format";
-import { toneOf } from "../tones";
+import { useRenderOptions } from "../context";
 import { TableApi } from "./api";
+import { Cell, textOf, type Column, type Row } from "./cells";
+import { TableList } from "./TableList";
+import { useNarrow } from "./use-narrow";
 
-type Row = Record<string, unknown>;
-interface Column {
-  key: string;
-  label: string;
-  format?: "text" | "number" | "percent" | "date" | "badge" | "link";
-  align?: "left" | "center" | "right";
-  width?: "auto" | "narrow" | "wide";
-}
-
-function Cell({ column, value, allowedOrigins }: { column: Column; value: unknown; allowedOrigins: readonly string[] }) {
-  switch (column.format) {
-    case "number":
-      return <>{formatValue(value, "number")}</>;
-    case "percent":
-      return <>{formatValue(value, "percent")}</>;
-    case "date":
-      return <>{formatDate(value)}</>;
-    case "badge": {
-      if (value === null || value === undefined || value === "") return <>—</>;
-      const badge = typeof value === "object" && value !== null ? (value as { text?: unknown; tone?: unknown }) : { text: value };
-      return (
-        <span className="cd-badge" data-tone={toneOf(badge.tone)}>
-          {String(badge.text ?? "")}
-        </span>
-      );
-    }
-    case "link": {
-      const target = (value ?? {}) as { label?: string; href?: string };
-      const href = safeHref(target.href, allowedOrigins);
-      return href ? <a className="cd-link" href={href}>{target.label}</a> : <span className="cd-link-disabled">{target.label}</span>;
-    }
-    default:
-      return <>{value === null || value === undefined ? "—" : String(value)}</>;
-  }
-}
+/** A largura do contêiner (px) abaixo da qual a tabela com papéis vira lista: a tabela de quatro colunas já rolaria. */
+const LIST_BELOW = 640;
 
 const COLLATOR = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 
@@ -47,12 +15,6 @@ const COLLATOR = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true
 function numberOf(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   return typeof value === "string" && /^\s*-?\d+(\.\d+)?\s*$/.test(value) ? Number(value) : undefined;
-}
-
-/** O texto de ordem do valor: o `text` do badge e o `label` do link; vazio é ausente. */
-function textOf(value: unknown): string | undefined {
-  const raw = typeof value === "object" && value !== null ? ((value as { text?: unknown; label?: unknown }).text ?? (value as { label?: unknown }).label) : value;
-  return raw === null || raw === undefined || raw === "" ? undefined : String(raw);
 }
 
 /**
@@ -72,11 +34,15 @@ export function sortRows(rows: Row[], sort: { key: string; descending?: boolean 
   });
 }
 
-/** Tabela com formato por coluna, ordenação inicial (`sort`) e paginação (`pageSize`). */
+/**
+ * Tabela com formato por coluna, ordenação inicial (`sort`) e paginação (`pageSize`). Com `role` em alguma coluna, vira
+ * lista (`TableList.tsx`) no contêiner estreito: uma forma só no DOM, pela largura medida.
+ */
 export const Table = createComponentImplementation(TableApi, ({ props }) => {
   const { allowedOrigins } = useRenderOptions();
   const columns = props.columns as unknown as Column[];
   const [page, setPage] = useState(0);
+  const [narrow, measure] = useNarrow(LIST_BELOW);
   const rows = useMemo(() => {
     const all = Array.isArray(props.rows) ? (props.rows as Row[]) : [];
     const sort = props.sort as { key: string; descending?: boolean } | undefined;
@@ -86,7 +52,21 @@ export const Table = createComponentImplementation(TableApi, ({ props }) => {
   const size = props.pageSize ?? rows.length;
   const pages = Math.max(1, Math.ceil(rows.length / size));
   const visible = rows.slice(page * size, page * size + size);
-  return (
+  const pager =
+    pages > 1 ? (
+      <nav className="cd-pager">
+        <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
+          Anterior
+        </button>
+        <span>
+          {page + 1} / {pages}
+        </span>
+        <button type="button" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
+          Próxima
+        </button>
+      </nav>
+    ) : null;
+  const table = (
     <div className="cd-card cd-table-wrap">
       <table className="cd-table">
         <thead>
@@ -102,7 +82,7 @@ export const Table = createComponentImplementation(TableApi, ({ props }) => {
           {visible.map((row, index) => (
             <tr key={index}>
               {columns.map((column) => (
-                <td key={column.key} data-align={column.align ?? "left"}>
+                <td key={column.key} data-align={column.align ?? "left"} data-role={column.role}>
                   <Cell column={column} value={row[column.key]} allowedOrigins={allowedOrigins} />
                 </td>
               ))}
@@ -110,19 +90,20 @@ export const Table = createComponentImplementation(TableApi, ({ props }) => {
           ))}
         </tbody>
       </table>
-      {pages > 1 ? (
-        <nav className="cd-pager">
-          <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
-            Anterior
-          </button>
-          <span>
-            {page + 1} / {pages}
-          </span>
-          <button type="button" disabled={page >= pages - 1} onClick={() => setPage(page + 1)}>
-            Próxima
-          </button>
-        </nav>
-      ) : null}
+      {pager}
+    </div>
+  );
+  if (!columns.some((column) => column.role)) return table;
+  return (
+    <div className="cd-adaptive" ref={measure}>
+      {narrow ? (
+        <>
+          <TableList columns={columns} rows={visible} allowedOrigins={allowedOrigins} />
+          {pager}
+        </>
+      ) : (
+        table
+      )}
     </div>
   );
 });

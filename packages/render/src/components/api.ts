@@ -13,6 +13,7 @@ const anyValue = S.DynamicValue.optional();
 // Listas estruturais com objetos tipados: uma lista de valores soltos seria tomada pelo binder como lista de filhos.
 const Column = z.object({
   key: z.string(), label: z.string(), format: z.string().optional(), align: z.string().optional(), width: z.string().optional(),
+  role: z.string().optional(),
 });
 const Option = z.object({ label: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) });
 const Field = z.object({
