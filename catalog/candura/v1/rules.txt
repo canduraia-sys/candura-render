@@ -25,8 +25,8 @@ APARÊNCIA
 
 NAVEGAÇÃO E INTERAÇÃO
 17. Link aponta para outra view ("view": "view:///global:<namespace>/<Nome>", com "params" opcionais) ou para um endereço externo ("href", só origens permitidas pelo perfil). Nunca os dois. O servidor resolve "view" num link assinado com o tenant e o principal do pedido. "variant" dá a forma: inline (no texto, o padrão), button ou card; "description" é a linha de apoio do card, e só dele.
-18. Célula de Table com format "link" recebe {"label", "view", "params"} ou {"label", "href"}; com format "badge", texto ou {"text", "tone"}. A linha sem destino manda null na célula "link".
-19. ParamBar é gerada pelo módulo a partir dos "params" do cabeçalho da view; não a escreva à mão. Cada seleção refaz o GET da mesma rota com a query alterada.
+18. Célula de Table com format "link" recebe {"label", "view", "params"} ou {"label", "href"}; com format "badge", texto ou {"text", "tone"}. A linha sem destino manda null na célula "link". O item do Timeline com "link" recebe o mesmo objeto: o item inteiro é o alvo do toque; sem destino, não traga o campo ou mande null.
+19. ParamBar é gerada pelo módulo a partir dos "params" do cabeçalho da view; não a escreva à mão. Ela fica no topo; para pô-la em outro lugar, cite o id reservado "candura_params" uma vez, como filho ("children" do Hero, por exemplo), sem escrever o componente. Cada seleção refaz o GET da mesma rota com a query alterada. No parâmetro, "display": "chips" mostra as "options" em botões (poucas, de rótulo curto), e "clears" lista os parâmetros que a escolha dele limpa: com chips, eles são a alternativa às opções, num formulário à parte, preenchido e aplicado de uma vez.
 20. Nesta versão do SDK não há ações de volta ao servidor: Button só com functionCall local (por exemplo openUrl). Formulários que gravam dados e Button com action.event chegam na 0.3.3.
 
 EVOLUÇÃO

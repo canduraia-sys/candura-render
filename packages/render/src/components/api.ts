@@ -19,6 +19,7 @@ const Option = z.object({ label: z.string(), value: z.union([z.string(), z.numbe
 const Field = z.object({
   name: z.string(), label: z.string().optional(), type: z.string(), required: z.boolean().optional(),
   value: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(), options: z.array(Option).optional(),
+  display: z.string().optional(), clears: z.array(z.string()).optional(),
 });
 const Status = z.object({ value: z.string(), label: z.string(), tone: z.string().optional(), occupied: z.boolean().optional() });
 

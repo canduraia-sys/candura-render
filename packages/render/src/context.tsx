@@ -4,7 +4,7 @@
  * A `ParamBar` não executa ação no servidor (isso é da 0.3.3): ela pede um novo GET da **mesma** rota com a query
  * alterada, e quem faz o GET é o `CanduraView` (ou a aplicação que hospeda a surface).
  */
-import { createContext, useContext } from "react";
+import { createContext, useContext, type MutableRefObject } from "react";
 
 export type ParamValues = Record<string, string | number | boolean | null>;
 
@@ -13,6 +13,8 @@ export interface RenderOptions {
   allowedOrigins: readonly string[];
   /** Chamado quando o usuário aplica parâmetros na `ParamBar`. */
   onParams?: (params: ParamValues) => void;
+  /** O id do controle da `ParamBar` que pediu a surface nova: ela monta outra barra, e o foco volta a ele. */
+  focusBack?: MutableRefObject<string | undefined>;
 }
 
 export const RenderContext = createContext<RenderOptions>({ allowedOrigins: [] });

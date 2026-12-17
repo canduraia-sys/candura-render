@@ -8,9 +8,10 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 /**
  * A região de status, montada do começo ao fim: o leitor de tela anuncia o que entra nela. O aviso da espera entra uma
  * vez, e as tentativas seguintes não o trocam, para ele não ser repetido. Aberta a view depois da espera, só o leitor de
- * tela ouve que ela abriu: quem enxerga já a vê. Aberta de primeira, fica vazia.
+ * tela ouve que ela abriu: quem enxerga já a vê. Aberta de primeira, fica vazia. Com a tela já aberta e outra a caminho
+ * (a `ParamBar`), "Atualizando…" aparece por cima, sem deslocar nada, e o fim também só o leitor de tela ouve.
  */
-export function ViewOpening({ kind }: { kind: "loading" | "waiting" | "opened" | undefined }) {
+export function ViewOpening({ kind }: { kind: "loading" | "waiting" | "opened" | "updating" | "updated" | undefined }) {
   return (
     <div className="cd-opening" role="status">
       {kind === "loading" && <p className="cd-loading">Carregando…</p>}
@@ -21,6 +22,8 @@ export function ViewOpening({ kind }: { kind: "loading" | "waiting" | "opened" |
         </>
       )}
       {kind === "opened" && <p className="cd-visually-hidden">A tela abriu.</p>}
+      {kind === "updating" && <p className="cd-updating">Atualizando…</p>}
+      {kind === "updated" && <p className="cd-visually-hidden">Tela atualizada.</p>}
     </div>
   );
 }

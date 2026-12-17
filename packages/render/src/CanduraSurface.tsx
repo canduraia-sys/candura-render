@@ -2,7 +2,7 @@
  * `CanduraSurface`: desenha as mensagens A2UI de uma surface com o catálogo Candura v1, o tema do `createSurface` e as
  * opções de renderização (origens permitidas, o que fazer na `ParamBar`). `CanduraView` busca a surface numa rota.
  */
-import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { A2uiSurface, type ReactCatalogComponent } from "@a2ui/react/v0_9";
 import { MessageProcessor } from "@a2ui/web_core/v0_9";
 import { canduraCatalog, type CanduraTheme } from "./catalog";
@@ -34,15 +34,18 @@ export interface CanduraSurfaceProps {
   messages: readonly Message[];
   allowedOrigins?: readonly string[];
   onParams?: (params: ParamValues) => void;
+  /** A surface nova está a caminho: esta fica à vista, com os dados esmaecidos (`aria-busy`). */
+  busy?: boolean;
 }
 
-export function CanduraSurface({ messages, allowedOrigins = [], onParams }: CanduraSurfaceProps) {
+export function CanduraSurface({ messages, allowedOrigins = [], onParams, busy }: CanduraSurfaceProps) {
   const { surface, theme } = useMemo(() => surfaceOf(messages), [messages]);
-  const options = useMemo(() => ({ allowedOrigins, onParams }), [allowedOrigins, onParams]);
+  const focusBack = useRef<string>(undefined);
+  const options = useMemo(() => ({ allowedOrigins, onParams, focusBack }), [allowedOrigins, onParams]);
   if (!surface) return <p className="cd-empty">Surface sem createSurface.</p>;
   return (
     <RenderContext.Provider value={options}>
-      <div className="cd-surface" style={themeStyle(theme)} data-surface={surface.id} data-display={theme?.displayFont}>
+      <div className="cd-surface" style={themeStyle(theme)} data-surface={surface.id} data-display={theme?.displayFont} aria-busy={busy || undefined}>
         <A2uiSurface surface={surface} />
       </div>
     </RenderContext.Provider>
@@ -90,7 +93,8 @@ export interface CanduraViewProps extends FetchOptions {
 }
 
 /**
- * Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor). O 503 com
+ * Abre uma rota de view; a `ParamBar` refaz o GET da mesma rota com a query alterada (sem ação no servidor), e a tela
+ * anterior fica à vista, esmaecida, com o aviso "Atualizando…". O 503 com
  * `Retry-After` é o servidor ainda preparando os dados: a tela avisa e se abre sozinha (`view-request.ts`). A surface
  * recebida que não se desenha oferece recarregar a página.
  */
@@ -103,16 +107,22 @@ export function CanduraView({ url, allowedOrigins, renderError, ...fetchOptions 
 
   const failed = status.kind === "failed" ? status.error : undefined;
   const refused = failed instanceof ViewRequestError && failed.status === 400;
+  const updating = status.kind === "loading" && response !== undefined;
   const opening = status.kind === "waiting" || (status.kind === "loading" && !response) ? status.kind : undefined;
   const open = !opening && (!failed || refused) ? response : undefined;
-  const opened = status.kind === "opened" && undrawn !== response?.messages ? status.kind : undefined;
+  const opened = (status.kind === "opened" || status.kind === "updated") && undrawn !== response?.messages ? status.kind : undefined;
   return (
     <>
-      <ViewOpening kind={opening ?? opened} />
+      <ViewOpening kind={updating ? "updating" : (opening ?? opened)} />
       {failed && (renderError?.(failed, retry) ?? <RequestFailure error={failed} onRetry={refused ? undefined : retry} />)}
       {open && (
         <SurfaceBoundary messages={open.messages} onFailure={() => setUndrawn(open.messages)}>
-          <CanduraSurface messages={open.messages} allowedOrigins={allowedOrigins} onParams={(params) => setCurrent(withQuery(current, params))} />
+          <CanduraSurface
+            messages={open.messages}
+            allowedOrigins={allowedOrigins}
+            onParams={(params) => setCurrent(withQuery(current, params))}
+            busy={updating}
+          />
         </SurfaceBoundary>
       )}
     </>

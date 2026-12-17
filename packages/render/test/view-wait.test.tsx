@@ -116,7 +116,7 @@ describe("CanduraView à espera dos dados", () => {
     expect(fetch).toHaveBeenCalledTimes(3); // aberta, não repete mais
   });
 
-  it("aberta depois da espera, só o leitor de tela ouve que abriu; trocar a query limpa o aviso", async () => {
+  it("aberta depois da espera, só o leitor de tela ouve que abriu; trocar a query troca o aviso", async () => {
     const fetch = servidor(() => espera(), () => pronta());
     const { rerender } = abrir(fetch);
     const regiao = screen.getByRole("status");
@@ -125,7 +125,7 @@ describe("CanduraView à espera dos dados", () => {
     expect(screen.getByText(ABRIU).className).toBe("cd-visually-hidden");
     rerender(<CanduraView url="/v?semanas=8" fetch={fetch} renderError={falha} />);
     await passar(0);
-    expect(regiao.textContent).toBe(""); // esta abriu sem espera
+    expect(regiao.textContent).toBe("Tela atualizada."); // esta abriu sem espera, no lugar da outra
   });
 
   it("a tela que abre de primeira não avisa nada", async () => {

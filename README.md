@@ -8,7 +8,7 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | `packages/render` | `@candura/a2ui-render-shadcn`: o catálogo composto (`canduraCatalog`, `supportedCatalogIds`), os componentes de dados (`Chart` sobre Recharts, `Table`, `Stat`, `Badge`, `Timeline`, `WeekGrid`, `Markdown` sanitizado, `Link` restrito às origens, `ParamBar`), os de composição (`Hero`, `Panel`), o tema por tokens e o cliente das rotas (`CanduraView`, `CanduraSurface`). |
 | `apps/viewer` | View Viewer (página única): fonte colada, URI do registry ou endpoint, com dados simulados pelo SDK (`POST /candura/v1/a2ui/preview`); abas de mensagens, modelo e problemas. Servido pelo frontend em `/candura/v1/a2ui/viewer` (nginx, alvo `dev` do `Dockerfile.frontend` do `candura-core`); em desenvolvimento, `pnpm --filter @candura/a2ui-viewer dev` (porta 5174, proxy de `/candura`). |
 | `apps/app` | App web mínimo, com a base `/app/`: alvo dos links de view (o `public_url` do perfil `shadcn`) e dos testes. As rotas estão em [O app web](#o-app-web-base-app). |
-| `tests/visual` | Playwright (desktop e celular) sobre `catalog/candura/v1/examples/*.json` e sobre três telas inteiras de exemplo (`telas.ts`), com a conferência do contraste, do tamanho do texto, das formas e da rolagem lateral (`auditoria.ts`). |
+| `tests/visual` | Playwright (desktop e celular) sobre `catalog/candura/v1/examples/*.json` e sobre quatro telas inteiras de exemplo (`telas.ts`), com a conferência do contraste, do tamanho do texto, das formas e da rolagem lateral (`auditoria.ts`). |
 | `tests/e2e` | Playwright contra servidores do `candura-core`: o painel do BodyStrength (`admin_bodystrength.spec.ts`), a tela com identidade na origem do serviço (`identity_view.spec.ts`) e a espera pelos dados e as falhas, sob a CSP do serviço, com as respostas da API simuladas (`view_wait.spec.ts`). |
 | `catalog/candura/v1` | Cópia do catálogo do SDK (`catalog.json`, `rules.txt`, `examples/`). **Não edite aqui.** |
 
@@ -17,7 +17,9 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - O `catalogId` é o `$id` de `catalog/candura/v1/catalog.json` (`https://candura.dev/a2ui/catalogs/candura/v1/catalog.json`); a versão do pacote acompanha a do catálogo (`1.x` = v1).
 - O catálogo e os exemplos vêm do SDK: `python _scripts/a2ui_publish_catalog.py --to-render` (no `candura-core`, valida antes de copiar). `--check` falha se as cópias divergirem.
 - O renderizador declara os catálogos que entende (`X-A2UI-Catalogs`); sem catálogo comum, o SDK responde 406.
-- A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada.
+- A `ParamBar` não faz ação no servidor: refaz o GET da **mesma** rota com a query alterada. Enquanto a resposta não chega, a
+  tela anterior fica à vista, com os dados esmaecidos (`aria-busy`) e "Atualizando…" na região de status; chegada a nova, o
+  leitor de tela ouve "Tela atualizada.", e o foco volta ao controle que a pediu.
 - A view nunca traz cor nem CSS: tons semânticos e o tema mínimo do `createSurface` (`primaryColor`, `surfaceColor`, `radius` e, opcionais, `accentColor` e `displayFont`).
 - O recurso novo do catálogo é declarado pela view: sem declará-lo, nada muda de aparência (as imagens de referência antigas
   provam). O que cada um faz na tela está em [As telas compostas](#as-telas-compostas).
@@ -31,10 +33,12 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 | :--- | :--- |
 | `theme.accentColor` | A cor do `titleAccent`, da barra do `progress` e das formas decorativas. Com ela, o tom `primary` passa a ser a `primaryColor`; sem ela, o destaque é a `primaryColor`, e o tom `primary` é o coral do pacote, como sempre foi (menos dentro de `Hero`, `Panel` e da `Table` com `role`, onde é a `primaryColor`). |
 | `theme.displayFont` | `serif` põe a Fraunces itálica no `titleAccent`, no subtítulo da capa, no subtítulo do topo que não tem `titleAccent` e nas citações (`role: "quote"`). O resto do título e os números ficam na Inter: só a itálica vai no app. `sans` ou ausente: tudo na Inter. |
-| `Hero` | O `h1` da página, o sobretítulo com tom, o subtítulo e os filhos em linha, com quebra. `page`: 40 px. `cover`: até 56 px, com as formas em cima no celular e à direita a partir de 1024 px. Com `decorated`, as formas sangram até a borda da página do app (`.cd-page`); noutro hospedeiro, ficam dentro do `Hero`. O texto nunca fica sobre elas. |
+| `Hero` | O `h1` da página, o sobretítulo com tom, o subtítulo e os filhos em linha, com quebra. `page`: 40 px, ou menos na tela estreita em que a maior palavra não caberia numa linha. `cover`: até 56 px, com as formas em cima no celular e à direita a partir de 1024 px. Com `decorated`, as formas sangram até a borda da página do app (`.cd-page`); noutro hospedeiro, ficam dentro do `Hero`. O texto nunca fica sobre elas. |
 | `Panel` | Cartão com `h2`. Com tom, o fundo é a tinta clara dele, e o título, menor, tem a cor. O cartão de dentro (`Stat`, `Table`, `Link` card) perde a moldura, menos o `Stat` cheio. `showWhen` esconde com nulo, ausente, `false`, texto vazio ou lista vazia. |
-| `Stat` | `solid`: branco sobre a cor. `progress`: barra com `role="meter"` e o nome do `label`, limitada a 0–100%; o que não é número não desenha. |
+| `Stat` | `solid`: branco sobre a cor. `progress`: barra com `role="meter"` e o nome do `label`, limitada a 0–100%; o que não é número não desenha. Na view com `Hero`, o tom declarado colore também o número. |
 | `Table` com `role` | Abaixo de 640 px **do contêiner** (e não da janela), lista; acima, tabela. Uma forma só no DOM. No item com destino, o alvo do toque é o item inteiro, com um link só, de nome "título rótulo"; a célula nula na `action` deixa o item sem seta e sem toque. O rótulo da ação só é escrito quando nenhuma coluna tem o papel `badge`; com ela, fica a seta. A ordenação e a paginação são as da tabela. |
+| `ParamBar` com `display: "chips"` | As opções em botões de 44 px (`aria-pressed`, num grupo com o nome do campo), no lugar da lista. Os campos do `clears` saem da linha: ficam atrás do botão "Outro período" ("Outros valores", se algum não for data), num formulário que pede todos e só vale no "Aplicar". Com um deles valendo, o botão dele é o marcado, e nenhuma opção; escolher uma opção os tira da query. |
+| `Timeline` com `link` | O item com destino é um alvo só, com um link, de nome "data título rótulo", o rótulo e a seta à direita. Sem destino, o item é o de sempre. Dentro do `Panel`, o tom é um ponto sobre a linha. |
 | `Link` | `button` e `card` têm 44 px de altura no mínimo. O destino não permitido aparece apagado, sem link. |
 
 **Contraste.** O texto em cor e o branco sobre a cor cheia têm 4,5:1 com qualquer `primaryColor` e `accentColor`: a cor clara

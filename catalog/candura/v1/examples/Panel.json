@@ -1,8 +1,13 @@
 [
   {"version": "v0.9.1", "createSurface": {"surfaceId": "example-panel", "catalogId": "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json", "theme": {"primaryColor": "#14595c", "surfaceColor": "#ffffff", "radius": "lg", "accentColor": "#b5432f", "displayFont": "sans"}}},
   {"version": "v0.9.1", "updateComponents": {"surfaceId": "example-panel", "components": [
-    {"id": "root", "component": "Column", "children": ["topo", "kpis", "p_pendentes", "p_avisos", "p_convite"]},
-    {"id": "topo", "component": "Hero", "size": "page", "eyebrow": {"text": {"path": "/periodo/rotulo"}, "tone": {"path": "/periodo/tom"}}, "title": {"path": "/saudacao"}, "titleAccent": {"path": "/nome"}, "subtitle": "O que espera você nesta semana."},
+    {"id": "root", "component": "Column", "children": ["topo", "kpis", "p_pendentes", "p_aulas", "p_avisos", "p_convite"]},
+    {"id": "topo", "component": "Hero", "size": "page", "eyebrow": {"text": {"path": "/periodo/rotulo"}, "tone": {"path": "/periodo/tom"}}, "title": {"path": "/saudacao"}, "titleAccent": {"path": "/nome"}, "subtitle": "O que espera você nesta semana.", "children": ["candura_params"]},
+    {"id": "candura_params", "component": "ParamBar", "params": [
+      {"name": "semana", "label": "Semana", "type": "integer", "display": "chips", "clears": ["de", "ate"], "value": 0, "options": [{"label": "Esta semana", "value": 0}, {"label": "Anterior", "value": 1}]},
+      {"name": "de", "label": "De", "type": "date", "value": null},
+      {"name": "ate", "label": "Até", "type": "date", "value": null}
+    ]},
     {"id": "kpis", "component": "Row", "children": ["k_cota", "k_alunos"]},
     {"id": "k_cota", "component": "Stat", "label": "Cota do mês", "value": {"path": "/cota/texto"}, "format": "text", "emphasis": "solid", "progress": {"path": "/cota/fracao"}, "caption": "Renova no dia 1"},
     {"id": "k_alunos", "component": "Stat", "label": "Alunos", "value": {"path": "/alunos"}, "emphasis": "plain"},
@@ -15,6 +20,8 @@
       {"key": "nota", "label": "Nota", "role": "quote"},
       {"key": "abrir", "label": "", "format": "link", "role": "action"}
     ]},
+    {"id": "p_aulas", "component": "Panel", "title": "Aulas", "child": "tl_aulas"},
+    {"id": "tl_aulas", "component": "Timeline", "items": {"path": "/aulas"}},
     {"id": "p_avisos", "component": "Panel", "title": "Avisos", "tone": {"path": "/avisos/tom"}, "child": "m_avisos", "showWhen": {"path": "/avisos/texto"}},
     {"id": "m_avisos", "component": "Markdown", "text": {"path": "/avisos/texto"}},
     {"id": "p_convite", "component": "Panel", "decorated": true, "child": "l_convite"},
@@ -26,6 +33,10 @@
     "pendentes": [
       {"dia": "2026-10-08", "aluno": "Bruno", "treino": "Treino B - Costas", "estado": {"text": "A revisar", "tone": "warning"}, "nota": "Senti o ombro na última série.", "abrir": {"label": "Abrir ficha", "view": "view:///global:bodystrength/EvolucaoAluno", "params": {"aluno_id": "a2"}}},
       {"dia": "2026-10-07", "aluno": "Carla", "treino": "Treino A - Peito", "estado": {"text": "Em preparo", "tone": "neutral"}, "nota": null, "abrir": null}
+    ],
+    "aulas": [
+      {"at": "2026-10-08", "title": "Aula dada", "description": "Às 14:00", "tone": "primary", "link": {"label": "Ficha", "view": "view:///global:bodystrength/EvolucaoAluno", "params": {"aluno_id": "a2"}}},
+      {"at": "2026-10-06", "title": "Falta", "tone": "warning", "link": null}
     ],
     "avisos": {"tom": "info", "texto": ""}
   }}}

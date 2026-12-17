@@ -197,6 +197,28 @@
 .cd-param { display: flex; flex-direction: column; font-size: 0.8125rem; gap: 0.25rem; }
 .cd-param :where(select, input) { border: 1px solid var(--cd-border); border-radius: var(--cd-radius); padding: 0.375rem 0.5rem; background: var(--cd-surface); }
 
+/* O campo em botões (`display: "chips"`). O marcado se distingue pelo fundo cheio, e não só pela cor. */
+.cd-parambar:has(.cd-chips) { width: 100%; }
+.cd-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.cd-parambar .cd-chip {
+  min-height: 2.75rem; padding: 0.5rem 1rem; border: 1px solid var(--cd-axis); border-radius: 999px; background: var(--cd-surface);
+  color: var(--cd-text); font-size: 0.875rem; font-weight: 600; cursor: pointer;
+}
+.cd-parambar .cd-chip:hover { background: color-mix(in srgb, var(--cd-primary) 8%, var(--cd-surface)); }
+.cd-parambar .cd-chip[aria-pressed="true"] { border-color: var(--cd-text); background: var(--cd-text); color: #ffffff; }
+.cd-parambar .cd-chip:disabled { cursor: default; opacity: 0.7; }
+.cd-parambar :is(.cd-chip, .cd-chips-form button):focus-visible { outline: 3px solid var(--cd-primary-ink); outline-offset: 2px; }
+.cd-chips-form { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; min-width: 0; }
+.cd-chips-form .cd-param { flex: 0 1 11rem; min-width: 0; }
+.cd-chips-form .cd-param :where(select, input) { box-sizing: border-box; width: 100%; min-height: 2.75rem; border-color: var(--cd-axis); font-size: 1rem; }
+.cd-parambar .cd-chips-form button {
+  min-height: 2.75rem; padding: 0.5rem 1.25rem; border-color: transparent; border-radius: 999px; background: var(--cd-primary-solid); color: #ffffff;
+  font-size: 0.9375rem; font-weight: 700; cursor: pointer;
+}
+
+/* A surface nova a caminho: só os dados esmaecem, e a `ParamBar` continua nítida e viva. */
+.cd-surface[aria-busy="true"] :is(.recharts-wrapper, .cd-stat-value, .cd-timeline, .cd-table, .cd-list) { opacity: 0.45; }
+
 .cd-empty, .cd-loading { color: var(--cd-muted); }
 .cd-error { color: var(--cd-tone-danger); }
 
@@ -204,6 +226,13 @@
 .cd-opening, .cd-view-error { color: #433430; line-height: 1.6; }
 .cd-opening-title { margin: 0 0 0.25rem; font-size: 1.25rem; font-weight: 700; }
 .cd-opening-hint { margin: 0; }
+/* Por cima da tela, sem deslocar nada; a resposta rápida nem o mostra (o atraso), mas o leitor de tela já o ouviu. */
+.cd-updating {
+  position: fixed; z-index: 10; bottom: 1.25rem; left: 50%; transform: translateX(-50%); margin: 0; padding: 0.5rem 1.25rem; border-radius: 999px;
+  background: #433430; color: #ffffff; font-family: Inter, ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; box-shadow: 0 6px 18px -8px rgb(67 52 48 / 0.6);
+  animation: cd-updating 1ms 0.25s both;
+}
+@keyframes cd-updating { from { visibility: hidden; } to { visibility: visible; } }
 /* Só para o leitor de tela. */
 .cd-visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .cd-view-error .cd-error { margin: 0 0 1rem; color: #c2410c; }
@@ -340,10 +369,29 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
 .cd-item-action { flex: none; display: inline-flex; align-items: center; gap: 0.125rem; max-width: 45%; font-size: 0.8125rem; font-weight: 600; color: var(--cd-primary-ink); }
 .cd-item-action.cd-link-disabled { color: var(--cd-muted); }
 .cd-list + .cd-pager { padding: 0.5rem 0 0; }
+
+/* O item da linha do tempo com destino: o mesmo alvo único da lista. */
+.cd-timeline-item[data-link="true"] { --cd-item-radius: calc(var(--cd-radius) / 2); position: relative; flex-direction: row; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
+.cd-timeline-item[data-link="true"]:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(--cd-surface)); }
+.cd-timeline-main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.cd-timeline-item .cd-item-link { display: flex; flex-direction: column; }
+/* No `Panel`, um ponto no tom sobre a linha, e as linhas separadas como as da lista. */
+.cd-panel .cd-timeline { gap: 0; }
+.cd-panel .cd-timeline-item { position: relative; border-left: 0; padding: 0.625rem 0 0.625rem 1.5rem; }
+.cd-panel .cd-timeline-item::before { content: ""; position: absolute; left: 0.3125rem; top: 0; bottom: 0; width: 2px; background: var(--cd-border-strong); }
+.cd-panel .cd-timeline-item:first-child::before { top: 1.125rem; }
+.cd-panel .cd-timeline-item:last-child::before { bottom: calc(100% - 1.125rem); }
+.cd-panel .cd-timeline-item::after { content: ""; position: absolute; left: 0; top: 0.8125rem; box-sizing: border-box; width: 0.75rem; height: 0.75rem; border: 2px solid var(--cd-surface); border-radius: 50%; background: var(--cd-wash); box-shadow: 0 0 0 1px var(--cd-wash); }
+.cd-panel .cd-timeline-item p { margin: 0; font-size: 0.8125rem; color: var(--cd-muted); }
 .cd-list + .cd-pager button { min-height: 2.75rem; }
 
 /* A view com `Hero` é uma tela composta: as seções respiram mais do que na coluna comum. */
-.cd-surface a2ui-basic-column:has(> * > .cd-hero) { gap: 1rem; }
+.cd-surface a2ui-basic-column:has(> * > .cd-hero) { gap: 1rem; --a2ui-list-padding: 0px; }
+/* Nela, o tom declarado colore o número do indicador, os gráficos em lista respiram como as seções, e o eixo tem 12 px. */
+.cd-surface:has(.cd-hero) .cd-stat:not([data-emphasis="solid"], [data-tone="neutral"]) .cd-stat-value { color: var(--cd-tone); }
+.cd-surface:has(.cd-hero) { --cd-tone-primary: var(--cd-primary-ink); }
+.cd-surface:has(.cd-hero) .a2ui-list:has(.cd-chart) { gap: 1rem; }
+.cd-surface:has(.cd-hero) .recharts-cartesian-axis-tick-value { font-size: 0.75rem; }
 .cd-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
 .cd-hero > * { margin: 0; max-width: 100%; }
 .cd-hero-eyebrow {
@@ -351,7 +399,8 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
   color: color-mix(in srgb, var(--cd-tone) 80%, black); background: color-mix(in srgb, var(--cd-wash) 16%, var(--cd-surface));
 }
 .cd-hero-eyebrow::before { content: ""; width: 0.5rem; height: 0.5rem; flex: none; border-radius: 50%; background: var(--cd-wash); }
-.cd-surface .cd-hero-title { font-size: 2.5rem; font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
+/* 40 px, e menos só onde a maior palavra não caberia na linha: 0,66 em por letra, sem as margens nem o espaço das formas. */
+.cd-surface .cd-hero-title { font-size: clamp(1.5rem, calc((100vw - 5.75rem) / (var(--cd-longest, 1) * 0.66)), 2.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.035em; }
 .cd-hero-title em {
   color: var(--cd-accent-ink); font-family: var(--cd-font-display, inherit); font-style: var(--cd-display-style, normal); font-weight: var(--cd-display-weight, inherit);
 }
@@ -375,24 +424,24 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
 .cd-shapes > :nth-child(2) { background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--cd-primary) 75%, white), var(--cd-primary) 55%, color-mix(in srgb, var(--cd-primary) 80%, black)); }
 .cd-shapes > :nth-child(3) { background: color-mix(in srgb, var(--cd-accent) 30%, white); }
 .cd-shapes > :nth-child(4) { background: color-mix(in srgb, var(--cd-primary) 30%, white); }
-.cd-hero[data-decorated="true"] { --cd-shapes-top: -6rem; --cd-shapes-right: -1.25rem; position: relative; isolation: isolate; overflow: hidden; min-height: 7rem; padding-right: 3.25rem; }
+.cd-hero[data-decorated="true"] { --cd-shapes-top: -6rem; --cd-shapes-right: -1.25rem; position: relative; isolation: isolate; overflow: hidden; min-height: 7rem; padding-right: 3.625rem; }
 @supports (overflow: clip) and selector(:has(*)) {
   .cd-page:has(.cd-hero[data-decorated="true"]) { position: relative; isolation: isolate; overflow: clip; }
-  .cd-page .cd-hero[data-decorated="true"] { --cd-shapes-top: 0rem; --cd-shapes-right: 0rem; position: static; isolation: auto; overflow: visible; }
+  .cd-page .cd-hero[data-decorated="true"] { --cd-shapes-top: 0rem; --cd-shapes-right: 0rem; position: static; isolation: auto; overflow: visible; padding-right: 3.25rem; }
 }
 .cd-hero .cd-shapes > * { top: calc(var(--cd-shapes-top) + var(--top)); right: calc(var(--cd-shapes-right) + var(--right)); width: var(--size); height: var(--size); }
 .cd-hero .cd-shapes > :nth-child(1) { --size: 14.5rem; --top: -7.5rem; --right: -6.5rem; }
 .cd-hero .cd-shapes > :nth-child(2) { --size: 3.375rem; --top: 9.25rem; --right: -0.875rem; }
 .cd-hero[data-size="page"] .cd-shapes > :nth-child(n + 3) { display: none; }
-.cd-hero[data-size="cover"][data-decorated="true"] { padding: 19.5rem 0 2rem; }
+.cd-surface .cd-hero[data-size="cover"][data-decorated="true"] { padding: 19.5rem 0 2rem; }
 .cd-hero[data-size="cover"] .cd-shapes > :nth-child(1) { --size: 20.5rem; --top: 1rem; --right: -7.5rem; }
 .cd-hero[data-size="cover"] .cd-shapes > :nth-child(2) { --size: 10.5rem; --top: 13.5rem; --right: calc(100% - 13rem); }
 .cd-hero[data-size="cover"] .cd-shapes > :nth-child(3) { --size: 3.5rem; --top: 21rem; --right: 4.5rem; }
 .cd-hero[data-size="cover"] .cd-shapes > :nth-child(4) { --size: 1.625rem; --top: 9rem; --right: calc(100% - 4rem); }
 @media (min-width: 64rem) {
-  .cd-hero[data-size="page"][data-decorated="true"] { padding-right: 16rem; }
+  .cd-surface .cd-hero[data-size="page"][data-decorated="true"] { padding-right: 16rem; }
   .cd-hero[data-size="page"] .cd-shapes > :nth-child(1) { --size: 26rem; --top: -14rem; --right: -8rem; }
-  .cd-hero[data-size="cover"][data-decorated="true"] { min-height: 26rem; padding: 4rem 50% 2rem 0; }
+  .cd-surface .cd-hero[data-size="cover"][data-decorated="true"] { min-height: 26rem; padding: 4rem 50% 2rem 0; }
   .cd-hero[data-size="cover"] .cd-shapes > :nth-child(1) { --size: 28rem; --top: 2rem; --right: -6rem; }
   .cd-hero[data-size="cover"] .cd-shapes > :nth-child(2) { --size: 10.5rem; --top: 19rem; --right: 18rem; }
   .cd-hero[data-size="cover"] .cd-shapes > :nth-child(3) { --size: 4rem; --top: 8rem; --right: 25rem; }
@@ -423,5 +472,6 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
 .cd-surface a2ui-basic-row > * > :is(.cd-panel, .cd-adaptive) { flex: 1 1 22rem; width: auto; }
 @media (max-width: 480px) { .cd-panel { padding: 1rem; } }
 @media (prefers-reduced-motion: no-preference) {
-  .cd-item, .cd-link-button, .cd-link-card { transition: background-color 0.15s ease-out; }
+  .cd-item, .cd-link-button, .cd-link-card, .cd-chip { transition: background-color 0.15s ease-out; }
+  .cd-surface :is(.recharts-wrapper, .cd-stat-value, .cd-timeline, .cd-table, .cd-list) { transition: opacity 0.15s ease-out; }
 }

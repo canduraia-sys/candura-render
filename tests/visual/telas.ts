@@ -1,8 +1,8 @@
 /**
- * Duas telas inteiras com os recursos do topo, do cartão e da lista, com conteúdo de exemplo: a de uso diário (`PAINEL`) e
- * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida; `LISTAS`, a `List` do
- * Basic; `LARGA`, o conteúdo mais largo que a tela do celular; `TITULOS`, o
- * Markdown com títulos e listas.
+ * Três telas inteiras com os recursos do topo, do cartão e da lista, com conteúdo de exemplo: a de uso diário (`PAINEL`), a
+ * de um documento (`DOCUMENTO`) e a de um período, com os botões e os gráficos (`PERIODO`), mais a capa (`CAPA`). `LINKS`
+ * são os links no texto, fora delas, com a cor de tema pedida; `LISTAS`, a `List` do Basic; `LARGA`, o conteúdo mais largo
+ * que a tela do celular; `TITULOS`, o Markdown com títulos e listas.
  */
 const CATALOGO = "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json";
 const TEMA = { primaryColor: "#0f7c7a", surfaceColor: "#ffffff", radius: "md", accentColor: "#ff7f6e", displayFont: "serif" };
@@ -88,6 +88,46 @@ export const DOCUMENTO = tela(
     funcoes: [{ nome: "Saiu da mesa durante a leitura", funcao: "Fuga da demanda" }],
   },
 );
+
+const ficha = (id: string) => ({ label: "Ficha", href: `/app/views/${id}` });
+
+/** Com `datas`, o período é o pedido pela pessoa, e não um dos botões. */
+export const PERIODO = (datas = false) =>
+  tela(
+    [
+      { id: "root", component: "Column", children: ["topo", "kpis", "graficos", "p_barras", "p_aulas"] },
+      { id: "topo", component: "Hero", title: "Evolução de", titleAccent: "Bruno", subtitle: "De 19/10/2026 a 18/12/2026", decorated: true, children: ["candura_params"] },
+      {
+        id: "candura_params", component: "ParamBar", params: [
+          { name: "bloco", label: "Período", type: "integer", display: "chips", clears: ["de", "ate"], value: 0, options: ["Período em curso", "Anterior", "Dois atrás", "Três atrás"].map((label, value) => ({ label, value })) },
+          { name: "de", label: "De", type: "date", value: datas ? "2026-10-19" : null },
+          { name: "ate", label: "Até", type: "date", value: datas ? "2026-12-18" : null },
+        ],
+      },
+      { id: "kpis", component: "Row", children: ["k_aulas", "k_faltas", "k_canceladas"] },
+      { id: "k_aulas", component: "Stat", label: "Aulas registradas", value: 3, tone: "primary" },
+      { id: "k_faltas", component: "Stat", label: "Faltas", value: 1, tone: "warning" },
+      { id: "k_canceladas", component: "Stat", label: "Canceladas", value: 1, tone: "neutral" },
+      { id: "graficos", component: "List", children: { path: "/graficos", componentId: "g" } },
+      { id: "g", component: "Chart", variant: "line", title: { path: "titulo" }, rows: { path: "linhas" }, x: "data", xFormat: "date", seriesLabels: { path: "rotulos" }, legend: true },
+      { id: "p_barras", component: "Panel", title: "Ocorrências por aula", child: "g_barras" },
+      { id: "g_barras", component: "Chart", variant: "bar", rows: { path: "/barras" }, x: "data", xFormat: "date", stacked: true, legend: true, seriesLabels: { path: "/rotulos" } },
+      { id: "p_aulas", component: "Panel", title: "Aulas", child: "l_aulas" },
+      { id: "l_aulas", component: "Timeline", items: { path: "/aulas" } },
+    ],
+    {
+      graficos: ["Ritmo", "Atenção"].map((titulo, i) => ({ titulo, rotulos: { v: "versão 1" }, linhas: [7, 9, 8 + i, 12].map((v, n) => ({ data: `2026-11-${10 + n * 5}`, v })) })),
+      rotulos: { a: "Pausa", b: "Pedido de ajuda" },
+      barras: [1, 0, 2].map((a, n) => ({ data: `2026-11-${10 + n * 5}`, a, b: 2 - n })),
+      aulas: [
+        { at: "2026-12-15", title: "Aula dada", description: "Às 14:00", tone: "primary", link: ficha("a1") },
+        { at: "2026-12-08", title: "Falta", description: "Às 14:00", tone: "warning", link: null },
+        { at: "2026-12-01", title: "Aula dada", tone: "primary", link: ficha("a2") },
+        { at: "2026-11-24", title: "Aula cancelada", description: "Às 9:00", tone: "neutral" },
+        { at: "2026-11-17", title: "Aula dada", description: "Às 14:00", tone: "primary", link: ficha("a3") },
+      ],
+    },
+  );
 
 export const CAPA = tela(
   [

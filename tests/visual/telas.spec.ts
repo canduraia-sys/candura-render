@@ -5,9 +5,9 @@
  */
 import { expect, test, type Page } from "@playwright/test";
 import { conteudoCortado, rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
-import { CAPA, DOCUMENTO, LARGA, LINKS, LISTAS, PAINEL, TITULOS } from "./telas";
+import { CAPA, DOCUMENTO, LARGA, LINKS, LISTAS, PAINEL, PERIODO, TITULOS } from "./telas";
 
-const TELAS = { painel: PAINEL, documento: DOCUMENTO, capa: CAPA };
+const TELAS = { painel: PAINEL, documento: DOCUMENTO, periodo: PERIODO(), capa: CAPA };
 const LARGURAS = [320, 390, 480, 768, 1023, 1024, 1440];
 
 async function abrir(page: Page, messages: unknown, espera = ".cd-hero"): Promise<void> {
@@ -46,7 +46,7 @@ for (const [nome, messages] of Object.entries(TELAS)) {
     for (const width of LARGURAS) {
       await page.setViewportSize({ width, height: 900 });
       expect(await textosSobreFormas(page, ".cd-hero"), `${width} px, sem a página do app`).toEqual([]);
-      expect(await rolagemLateral(page), `${width} px, sem a página do app`).toBe(0);
+      await expect.poll(() => rolagemLateral(page), `${width} px, sem a página do app`).toBe(0);
     }
   });
 }
@@ -98,6 +98,61 @@ test("o item inteiro é o alvo do toque e do teclado; o sem destino não abre na
   expect(caixa.height).toBeGreaterThanOrEqual(44);
   await bruno.click({ position: { x: caixa.width - 10, y: caixa.height - 10 } }); // o canto, longe do título
   await expect(page).toHaveURL(/\/app\/views\/b$/);
+});
+
+test("os botões do período: o toque, o teclado, o formulário das datas e o aviso, sem rolagem lateral", async ({ page }, { project }) => {
+  const pedidos: string[] = [];
+  let soltar: (() => void) | undefined;
+  await page.route("**/candura/v1/views/*", async (rota) => {
+    const query = new URL(rota.request().url()).searchParams;
+    pedidos.push(query.toString());
+    if (pedidos.length > 1) await new Promise<void>((pronto) => (soltar = pronto));
+    await rota.fulfill({ json: { protocol: "v0.9.1", surfaceId: "tela", state: "ready", messages: PERIODO(query.has("de")) } });
+  });
+  await page.goto("/app/views/tela");
+  const outro = page.getByRole("button", { name: "Outro período" });
+  for (const botao of await page.locator(".cd-chip").all()) expect((await botao.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  await outro.click();
+  expect(await textosIlegiveis(page, ".cd-hero")).toEqual([]);
+  if (project.name === "desktop") {
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(() => conteudoCortado(page, ".cd-page"), `${width} px`).toEqual([]);
+      expect(await textosSobreFormas(page, ".cd-page"), `${width} px`).toEqual([]);
+    }
+  }
+  await page.getByRole("button", { name: "Aplicar" }).click(); // sem as datas, o navegador não envia
+  expect(pedidos).toHaveLength(1);
+  await page.getByLabel("De", { exact: true }).fill("2026-10-19");
+  await page.getByLabel("Até", { exact: true }).fill("2026-12-18");
+  await page.getByRole("button", { name: "Aplicar" }).press("Enter");
+
+  await expect(page.locator(".cd-updating")).toBeVisible();
+  await expect(page.locator(".cd-surface")).toHaveAttribute("aria-busy", "true");
+  await expect.poll(() => page.locator(".recharts-wrapper").first().evaluate((g) => getComputedStyle(g).opacity)).toBe("0.45");
+  expect(await textosIlegiveis(page, "[role=status]")).toEqual([]);
+  soltar!();
+  await expect(page.locator(".cd-updating")).toHaveCount(0);
+  expect(pedidos[1]).toBe("bloco=0&de=2026-10-19&ate=2026-12-18");
+  await expect(outro).toHaveAttribute("aria-pressed", "true");
+  await expect(outro).toBeFocused();
+
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Space");
+  await expect.poll(() => pedidos[2]).toBe("bloco=3"); // as datas saíram da query
+  soltar!();
+  await expect(page.getByRole("button", { name: "Três atrás" })).toBeFocused();
+});
+
+test("o item da linha do tempo com destino é um alvo só", async ({ page }) => {
+  await abrir(page, PERIODO());
+  const aula = page.locator(".cd-timeline-item").first();
+  const caixa = (await aula.boundingBox())!;
+  expect(caixa.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator(".cd-timeline a")).toHaveCount(3);
+  await aula.click({ position: { x: caixa.width - 6, y: caixa.height - 6 } });
+  await expect(page).toHaveURL(/\/app\/views\/a1$/);
 });
 
 for (const colorScheme of ["light", "dark"] as const) {

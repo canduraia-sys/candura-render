@@ -1,9 +1,13 @@
+import type { CSSProperties } from "react";
 import { createComponentImplementation } from "@a2ui/react/v0_9";
 import { toneOf } from "../tones";
 import { HeroApi } from "./api";
 import { Shapes } from "./Shapes";
 
 type Child = string | { id: string; basePath: string };
+
+/** As letras da maior palavra do título: ela dá o tamanho dele na tela estreita, onde quebraria no meio. */
+const longestWord = (...texts: unknown[]) => Math.max(...texts.join(" ").split(/\s+/).map((word) => word.length));
 
 /** O topo da view: o sobretítulo com tom, o título principal (o `titleAccent` em destaque), o subtítulo e os filhos. */
 export const Hero = createComponentImplementation(HeroApi, ({ props, buildChild }) => {
@@ -19,7 +23,7 @@ export const Hero = createComponentImplementation(HeroApi, ({ props, buildChild 
         </p>
       ) : null}
       {title || titleAccent ? (
-        <h1 className="cd-hero-title">
+        <h1 className="cd-hero-title" style={{ "--cd-longest": longestWord(title, titleAccent) } as CSSProperties}>
           {title}
           {title && titleAccent ? " " : null}
           {titleAccent ? <em>{titleAccent}</em> : null}

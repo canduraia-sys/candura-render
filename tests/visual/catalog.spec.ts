@@ -15,7 +15,7 @@ const EXEMPLOS: Record<string, string[]> = {
   Hero: ["Boas-vindas", "Seu painel de", "Começar"],
   Link: ["Relatórios publicados"],
   Markdown: ["Fichas arquivadas não entram na média."],
-  Panel: ["Esperando você", "Bruno", "32 de 50", "Conheça o painel"],
+  Panel: ["Esperando você", "Bruno", "32 de 50", "Conheça o painel", "Outro período", "Aula dada"],
   ParamBar: ["Período", "Escolha um paciente para ver o relatório."],
   Stat: ["Adesão média", "62,9%"],
   Table: ["Aluno", "81,3%"],

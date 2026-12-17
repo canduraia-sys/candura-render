@@ -399,7 +399,8 @@
         "description": {"type": "string"},
         "icon": {"type": "string", "description": "Nome de ícone do tema (\"check\", \"alert\")."},
         "tone": {"$ref": "#/$defs/Tone"},
-        "bullets": {"type": "array", "items": {"type": "string"}}
+        "bullets": {"type": "array", "items": {"type": "string"}},
+        "link": {"$ref": "#/$defs/LinkTarget", "description": "Destino do item: o item inteiro é o alvo do toque, com um link só, cujo nome acessível junta a data, o 'title' e o rótulo. O item sem destino não o traz (ou traz nulo, no modelo de dados)."}
       },
       "required": ["at", "title"],
       "additionalProperties": false
@@ -453,7 +454,9 @@
         "type": {"type": "string", "enum": ["string", "integer", "number", "boolean", "date"]},
         "required": {"type": "boolean", "default": false},
         "value": {"type": ["string", "number", "boolean", "null"]},
-        "options": {"type": "array", "items": {"$ref": "#/$defs/ParamOption"}}
+        "options": {"type": "array", "items": {"$ref": "#/$defs/ParamOption"}},
+        "display": {"type": "string", "enum": ["field", "chips"], "default": "field", "description": "'field': a lista ou o campo do tipo; 'chips': as opções em botões, uma escolhida."},
+        "clears": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true, "description": "Os parâmetros que a escolha deste limpa (as datas, quando a escolha é de um período pronto). Com 'chips', são a alternativa às opções: um formulário à parte, preenchido e aplicado de uma vez, e nenhuma opção fica marcada enquanto um deles tem valor."}
       },
       "required": ["name", "type"],
       "additionalProperties": false
