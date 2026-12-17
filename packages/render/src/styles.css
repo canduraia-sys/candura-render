@@ -405,6 +405,9 @@ a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(
 .cd-panel[data-tone="neutral"] .cd-list { gap: 0; }
 .cd-panel[data-tone="neutral"] .cd-item { border: 0; border-radius: 0; background: transparent; padding: 0.75rem 0; }
 .cd-panel[data-tone="neutral"] .cd-item + .cd-item { border-top: 1px solid var(--cd-border); }
+/* A `List` do Basic dentro do `Panel` alinha com o título; a vertical de textos ganha o marcador, que ela não desenha. */
+.cd-panel { --a2ui-list-padding: 0px; }
+.cd-panel .a2ui-list-vertical > .a2ui-list-item-none:has(> a2ui-basic-text) { display: list-item; margin-inline-start: 1.125rem; list-style: disc outside; }
 .cd-panel[data-decorated="true"] { isolation: isolate; overflow: hidden; }
 /* No `Panel`, o texto passa por cima das formas: só a tinta clara das cores. */
 .cd-panel .cd-shapes > :nth-child(1) { width: 9rem; height: 9rem; top: -3.5rem; right: -2.5rem; background: color-mix(in srgb, var(--cd-accent) 12%, transparent); }

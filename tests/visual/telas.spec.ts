@@ -1,11 +1,11 @@
 /**
  * As telas inteiras com `Hero`, `Panel`, `Stat`, `Link` e a `Table` em lista (`telas.ts`), no app: a imagem, a leitura
  * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nenhuma rolagem lateral e o toque no item inteiro. E, fora
- * delas, a leitura do link no texto.
+ * delas, a leitura do link no texto e a `List` do Basic dentro do `Panel`.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
-import { CAPA, DOCUMENTO, LINKS, PAINEL } from "./telas";
+import { CAPA, DOCUMENTO, LINKS, LISTAS, PAINEL } from "./telas";
 
 const TELAS = { painel: PAINEL, documento: DOCUMENTO, capa: CAPA };
 const LARGURAS = [320, 390, 480, 768, 1023, 1024, 1440];
@@ -92,3 +92,23 @@ for (const colorScheme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("a List no Panel: alinhada ao título, com marcador nos textos; fora dele, a do Basic", async ({ page }) => {
+  await abrir(page, LISTAS, ".cd-panel");
+  const listas = await page.locator(".a2ui-list").evaluateAll((todas) =>
+    todas.map((lista) => {
+      const item = lista.firstElementChild!;
+      const { display, listStyleType } = getComputedStyle(item);
+      const esquerda = (e: Element) => Math.round(e.getBoundingClientRect().left);
+      const titulo = lista.closest(".cd-panel")?.querySelector(".cd-panel-title");
+      const recuoDaLista = Number.parseFloat(getComputedStyle(lista).paddingLeft) + esquerda(lista) - (titulo ? esquerda(titulo) : esquerda(lista));
+      return { marcador: display === "list-item" && listStyleType, recuoDaLista, recuoDoItem: esquerda(item) - esquerda(lista) };
+    }),
+  );
+  expect(listas).toEqual([
+    { marcador: "disc", recuoDaLista: 0, recuoDoItem: 18 },
+    { marcador: false, recuoDaLista: 0, recuoDoItem: 0 },
+    { marcador: false, recuoDaLista: 16, recuoDoItem: 16 },
+  ]);
+  await expect(page.locator(".cd-surface")).toHaveScreenshot("listas.png");
+});

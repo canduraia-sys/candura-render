@@ -1,6 +1,6 @@
 /**
  * Duas telas inteiras com os recursos do topo, do cartão e da lista, com conteúdo de exemplo: a de uso diário (`PAINEL`) e
- * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida.
+ * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida; `LISTAS`, a `List` do Basic.
  */
 const CATALOGO = "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json";
 const TEMA = { primaryColor: "#0f7c7a", surfaceColor: "#ffffff", radius: "md", accentColor: "#ff7f6e", displayFont: "serif" };
@@ -111,3 +111,17 @@ export const LINKS = (theme: Record<string, string>) =>
     { linhas: [{ nome: "Ana", abrir: { label: "Link na tabela", href: "/app/views/c" } }] },
     theme,
   );
+
+export const LISTAS = tela(
+  [
+    { id: "root", component: "Column", children: ["p_falta", "p_chips", "fora"] },
+    { id: "p_falta", component: "Panel", title: "Faltou na narração", tone: "warning", child: "l_falta" },
+    { id: "l_falta", component: "List", children: { path: "/faltas", componentId: "falta" } },
+    { id: "falta", component: "Text", text: { path: "." } },
+    { id: "p_chips", component: "Panel", title: "Sinais", child: "l_chips" },
+    { id: "l_chips", component: "List", children: { path: "/faltas", componentId: "chip" } },
+    { id: "chip", component: "Badge", text: { path: "." } },
+    { id: "fora", component: "List", children: { path: "/faltas", componentId: "falta" } },
+  ],
+  { faltas: ["a duração da aula", "o que aconteceu depois do jogo, e quem mais estava na sala quando a atividade terminou"] },
+);
