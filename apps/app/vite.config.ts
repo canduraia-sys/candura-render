@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, loadEnv } from "vite";
-import { canduraLogo } from "./logo";
+import { canduraLogo } from "./logo.ts";
 
 // O app vive em `/app/` na origem do serviço (`CANDURA_A2UI_WEB_URL` = `CANDURA_PUBLIC_URL` + `/app`): o build sai com
 // essa base, o `index.html` e a pasta `assets/` na raiz (o que o `A2uiWebApp` do SDK exige). Nada inline no

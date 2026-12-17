@@ -15,6 +15,7 @@ const AQUI = dirname(fileURLToPath(import.meta.url));
 const CORE = process.env.CANDURA_CORE_REPO ?? resolve(AQUI, "../../../candura-core");
 const PYTHON = process.env.CANDURA_PYTHON ?? resolve(CORE, "../.venv/bin/python");
 const APP_DIST = resolve(AQUI, "../../apps/app/dist");
+export const PRODUTO = "Produto Exemplo";
 const API_PORT = 8811;
 const APP_PORT = 4174;
 const IDENTITY_PORT = 8812;
@@ -34,7 +35,8 @@ export default defineConfig({
     {
       command: `pnpm --filter "@candura/a2ui-app..." build && pnpm --filter @candura/a2ui-app exec vite preview --port ${APP_PORT} --strictPort`,
       url: `http://localhost:${APP_PORT}/app/`,
-      env: { CANDURA_PUBLIC_URL: `http://127.0.0.1:${API_PORT}` },
+      // O build leva o nome e o logo de um produto, como o de uma aplicação: o cabeçalho dele passa pela CSP do serviço.
+      env: { CANDURA_PUBLIC_URL: `http://127.0.0.1:${API_PORT}`, VITE_CANDURA_PRODUCT: PRODUTO, VITE_CANDURA_LOGO: resolve(AQUI, "logo.png") },
       reuseExistingServer: false,
       timeout: 120_000,
     },

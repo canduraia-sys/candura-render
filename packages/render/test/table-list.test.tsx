@@ -74,9 +74,11 @@ describe("a forma pela largura do contêiner", () => {
     const medir = (px: number) => act(() => ((largura = px), medidores.filter((m) => m.ligado).forEach((m) => m.medir())));
     medir(900);
     expect(container.querySelector("table")).not.toBeNull();
+    medir(0); // a aba escondida
+    expect(container.querySelector("table")).not.toBeNull();
     medir(400);
     expect(container.querySelector("table")).toBeNull();
-    medir(0); // a aba escondida
+    medir(0);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 

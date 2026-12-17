@@ -12,8 +12,10 @@ const EXEMPLOS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../cat
 const EXEMPLOS: Record<string, string[]> = {
   Badge: ["Arquivado", "Adaptativo"],
   Chart: ["Carga máxima por semana", "Evolução de comportamentos"],
+  Hero: ["Boas-vindas", "Seu painel de", "Começar"],
   Link: ["Relatórios publicados"],
   Markdown: ["Fichas arquivadas não entram na média."],
+  Panel: ["Esperando você", "Bruno", "32 de 50", "Conheça o painel"],
   ParamBar: ["Período", "Escolha um paciente para ver o relatório."],
   Stat: ["Adesão média", "62,9%"],
   Table: ["Aluno", "81,3%"],

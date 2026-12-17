@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
-import { IDENTIDADE_JSON } from "./playwright.config";
+import { IDENTIDADE_JSON, PRODUTO } from "./playwright.config";
 
 const EXEMPLOS = readdirSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../catalog/candura/v1/examples"))
   .filter((arquivo) => arquivo.endsWith(".json"))
@@ -189,6 +189,17 @@ for (const nome of EXEMPLOS) {
     expect(erros).toEqual([]);
   });
 }
+
+test("o cabeçalho mostra o logo e o nome do produto do build, servidos da própria origem", async ({ page }) => {
+  const { origin } = identidade();
+  await page.goto(`${origin}/app/example/Badge`);
+  const marca = page.getByRole("link", { name: `${PRODUTO}, início` });
+  await expect(marca).toBeVisible();
+  const logo = marca.locator("img");
+  expect(await logo.evaluate((img: HTMLImageElement) => img.decode().then(() => [img.naturalWidth, new URL(img.src).origin]))).toEqual([96, origin]);
+  await semViolacoes(page);
+  await expect(page.locator(".cd-app-header")).toHaveScreenshot("cabecalho-do-produto.png");
+});
 
 test("controle: o vigia acusa o estilo inline que a CSP recusa", async ({ page }) => {
   const { origin } = identidade();

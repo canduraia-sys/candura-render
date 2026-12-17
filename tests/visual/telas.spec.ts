@@ -1,0 +1,82 @@
+/**
+ * As telas inteiras com `Hero`, `Panel`, `Stat`, `Link` e a `Table` em lista (`telas.ts`), no app: a imagem, a leitura
+ * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nenhuma rolagem lateral e o toque no item inteiro.
+ */
+import { expect, test, type Page } from "@playwright/test";
+import { rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
+import { CAPA, DOCUMENTO, PAINEL } from "./telas";
+
+const TELAS = { painel: PAINEL, documento: DOCUMENTO, capa: CAPA };
+const LARGURAS = [320, 390, 480, 768, 1023, 1024, 1440];
+
+async function abrir(page: Page, messages: unknown): Promise<void> {
+  await page.route("**/candura/v1/views/*", (rota) => rota.fulfill({ json: { protocol: "v0.9.1", surfaceId: "tela", state: "ready", messages } }));
+  await page.goto("/app/views/tela");
+  await expect(page.locator(".cd-hero")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test.beforeEach(async ({ page }, { project }) => {
+  if (project.name === "celular") await page.setViewportSize({ width: 390, height: 844 });
+});
+
+for (const [nome, messages] of Object.entries(TELAS)) {
+  test(`${nome}: a tela inteira`, async ({ page }) => {
+    const erros: string[] = [];
+    page.on("pageerror", (erro) => erros.push(erro.message));
+    page.on("console", (mensagem) => mensagem.type() === "error" && erros.push(mensagem.text()));
+    await abrir(page, messages);
+    expect(await textosIlegiveis(page, ".cd-surface")).toEqual([]);
+    await expect(page).toHaveScreenshot(`tela-${nome}.png`, { fullPage: true });
+    expect(erros).toEqual([]);
+  });
+
+  test(`${nome}: as formas sem texto por cima e sem rolagem lateral, em toda largura`, async ({ page }, { project }) => {
+    test.skip(project.name !== "desktop", "as larguras são do próprio teste");
+    await abrir(page, messages);
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await textosSobreFormas(page, ".cd-page"), `${width} px`).toEqual([]);
+      expect(await rolagemLateral(page), `${width} px`).toBe(0);
+    }
+    // Num hospedeiro sem a `.cd-page`, as formas ficam dentro do `Hero`.
+    await page.evaluate(() => document.querySelector(".cd-page")!.classList.remove("cd-page"));
+    for (const width of LARGURAS) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await textosSobreFormas(page, ".cd-hero"), `${width} px, sem a página do app`).toEqual([]);
+      expect(await rolagemLateral(page), `${width} px, sem a página do app`).toBe(0);
+    }
+  });
+}
+
+test("a Table com papéis: lista no celular, tabela no desktop, e de volta ao girar a tela", async ({ page }, { project }) => {
+  await abrir(page, PAINEL);
+  const lista = page.getByRole("list");
+  const tabela = page.getByRole("table");
+  await expect(project.name === "celular" ? lista : tabela).toHaveCount(2);
+  await expect(project.name === "celular" ? tabela : lista).toHaveCount(0);
+  await page.setViewportSize({ width: project.name === "celular" ? 844 : 390, height: 900 });
+  await expect(project.name === "celular" ? tabela : lista).toHaveCount(2);
+  await expect(project.name === "celular" ? lista : tabela).toHaveCount(0);
+});
+
+test("o item inteiro é o alvo do toque e do teclado; o sem destino não abre nada", async ({ page }, { project }) => {
+  test.skip(project.name !== "celular", "a lista é do contêiner estreito");
+  await abrir(page, PAINEL);
+  const bruno = page.getByRole("listitem").filter({ hasText: "Bruno Abrir rascunho" });
+  const maria = page.getByRole("listitem").filter({ hasText: "Maria Aparecida" });
+  await maria.click({ position: { x: 5, y: 5 } });
+  expect(page.url()).toContain("/app/views/tela");
+  expect(await maria.evaluate((item) => getComputedStyle(item).cursor)).toBe("auto");
+
+  const link = bruno.getByRole("link", { name: "Bruno Abrir rascunho" });
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  expect(await link.evaluate((a) => getComputedStyle(a, "::after").outlineStyle)).toBe("solid");
+
+  const caixa = (await bruno.boundingBox())!;
+  expect(caixa.height).toBeGreaterThanOrEqual(44);
+  await bruno.click({ position: { x: caixa.width - 10, y: caixa.height - 10 } }); // o canto, longe do título
+  await expect(page).toHaveURL(/\/app\/views\/b$/);
+});
