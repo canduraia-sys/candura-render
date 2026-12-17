@@ -64,6 +64,17 @@ describe("a surface que não se desenha", () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it("o componente que o app não conhece conta como falha, esteja onde estiver, e não some em silêncio", async () => {
+    const [criar, atualizar] = mensagens({});
+    const novo = { version: "v0.9.1", updateComponents: { surfaceId: "s", components: [{ id: "x", component: "Novidade" }] } };
+    for (const messages of [[criar, novo, atualizar], [criar, atualizar, novo]]) {
+      abrir("/v/1", messages as unknown[]);
+      expect((await screen.findByRole("alert")).textContent).toBe(NAO_DESENHADA);
+      expect(screen.getByRole("button").textContent).toBe(RECARREGAR);
+      cleanup();
+    }
+  });
+
   it("a view seguinte não herda a falha", async () => {
     const { container, ir } = abrir("/v/1", QUEBRADA, mensagens({}));
     await screen.findByRole("alert");

@@ -14,7 +14,16 @@ import { useViewSurface } from "./view-request";
 
 type Message = Record<string, unknown>;
 
+/** O componente fora do catálogo deste app sumiria em silêncio, com o que houver dentro dele: é falha, e não tela incompleta. */
+function assertKnown(messages: readonly Message[]): void {
+  for (const { updateComponents } of messages as readonly { updateComponents?: { components?: { component?: string }[] } }[]) {
+    const unknown = updateComponents?.components?.find(({ component }) => component && !canduraCatalog.components.has(component));
+    if (unknown) throw new Error(`Componente fora do catálogo deste app: ${unknown.component}`);
+  }
+}
+
 function surfaceOf(messages: readonly Message[]) {
+  assertKnown(messages);
   const processor = new MessageProcessor<ReactCatalogComponent>([canduraCatalog]);
   processor.processMessages(messages as never);
   const create = messages.find((m) => "createSurface" in m)?.createSurface as { surfaceId: string; theme?: CanduraTheme } | undefined;

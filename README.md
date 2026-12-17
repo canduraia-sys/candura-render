@@ -22,7 +22,8 @@ Renderizadores web das views A2UI do [Candura SDK](https://github.com/canduraia-
 - O recurso novo do catálogo é declarado pela view: sem declará-lo, nada muda de aparência (as imagens de referência antigas
   provam). O que cada um faz na tela está em [As telas compostas](#as-telas-compostas).
 - O servidor pode ser mais novo que o app: o campo do tema que o app não conhece é ignorado, e a surface que não se
-  desenha mostra a falha com o botão "Atualizar a página", que traz o app mais novo, e não a tela em branco.
+  desenha, ou que traz um componente que o app não tem, mostra a falha com o botão "Atualizar a página", que traz o app
+  mais novo, e não a tela em branco ou incompleta.
 
 ## As telas compostas
 
