@@ -15,6 +15,12 @@
   color-scheme: light;
   --cd-primary: #ff7f6e;
   --cd-primary-dark: #e66a5c;
+  /* Derivadas da primária com contraste de 4,5:1 (`contrast.ts`): o fundo do texto branco e a cor como texto. */
+  --cd-primary-solid: #b85b4f;
+  --cd-primary-ink: #a65348;
+  /* A segunda cor do tema, a dos destaques; sem ela, a primária. */
+  --cd-accent: var(--cd-primary);
+  --cd-accent-ink: var(--cd-primary-ink);
   --cd-surface: #ffffff;
   --cd-page: #fff9f8;
   --cd-radius: 8px;
@@ -68,6 +74,17 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+}
+
+/*
+ * A fonte dos destaques (`displayFont: "serif"`): a Fraunces itálica, no corte de título (`Fraunces`) e no de texto
+ * (`Fraunces Text`). Os arquivos são do app; sem eles, uma serifada do sistema. Com `sans` ou sem o campo, a do texto.
+ */
+.cd-surface[data-display="serif"] {
+  --cd-font-display: Fraunces, Georgia, "Times New Roman", serif;
+  --cd-font-display-text: "Fraunces Text", Georgia, "Times New Roman", serif;
+  --cd-display-style: italic;
+  --cd-display-weight: 400;
 }
 
 .cd-card {

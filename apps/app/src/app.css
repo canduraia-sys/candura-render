@@ -9,6 +9,15 @@
 @font-face { font-family: Inter; font-style: normal; font-weight: 700; font-display: swap; src: url("./fonts/Inter-Bold.ttf") format("truetype"); }
 @font-face { font-family: Inter; font-style: normal; font-weight: 800; font-display: swap; src: url("./fonts/Inter-ExtraBold.ttf") format("truetype"); }
 
+/*
+ * A Fraunces itálica, a dos destaques (`displayFont: "serif"` do tema; o navegador só a baixa quando a tela a usa). Versão
+ * 1.003, SIL OFL 1.1 (`fonts/OFL-Fraunces.txt`), os arquivos `fonts/webfonts/` de github.com/undercasetype/Fraunces no
+ * commit 7ccdec31c6028118dce3e47fe864e3744460371d, sem alteração: o corte de 72 pt para os títulos e o de 9 pt, de traço
+ * mais firme, para o texto corrido. Só o peso 400.
+ */
+@font-face { font-family: Fraunces; font-style: italic; font-weight: 400; font-display: swap; src: url("./fonts/Fraunces72pt-Italic.woff2") format("woff2"); }
+@font-face { font-family: "Fraunces Text"; font-style: italic; font-weight: 400; font-display: swap; src: url("./fonts/Fraunces9pt-Italic.woff2") format("woff2"); }
+
 body { margin: 0; background: #fff9f8; }
 
 /* O 404 (página fixa): o título em destaque e o subtítulo, centrados, como no protótipo das telas. Só classes: a CSP do

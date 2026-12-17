@@ -29,6 +29,8 @@ export const ThemeSchema = z.object({
   primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   surfaceColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
   radius: z.enum(["none", "sm", "md", "lg"]).optional(),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  displayFont: z.enum(["sans", "serif"]).optional(),
 });
 export type CanduraTheme = z.infer<typeof ThemeSchema>;
 

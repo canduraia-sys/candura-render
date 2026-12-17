@@ -33,7 +33,7 @@ export function CanduraSurface({ messages, allowedOrigins = [], onParams }: Cand
   if (!surface) return <p className="cd-empty">Surface sem createSurface.</p>;
   return (
     <RenderContext.Provider value={options}>
-      <div className="cd-surface" style={themeStyle(theme)} data-surface={surface.id}>
+      <div className="cd-surface" style={themeStyle(theme)} data-surface={surface.id} data-display={theme?.displayFont}>
         <A2uiSurface surface={surface} />
       </div>
     </RenderContext.Provider>

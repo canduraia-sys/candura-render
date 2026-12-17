@@ -33,7 +33,8 @@ describe("o tema de um servidor mais novo", () => {
     const { container } = render(<CanduraSurface messages={mensagens({ primaryColor: "#123456", density: "compact", "--cd-page": "red" })} />);
     await waitFor(() => expect(container.textContent).toContain("Painel aberto"));
     const style = container.querySelector<HTMLElement>(".cd-surface")!.style;
-    expect([...style]).toEqual(["--cd-primary"]);
+    expect(style.getPropertyValue("--cd-primary")).toBe("#123456");
+    expect([...style].filter((name) => !name.startsWith("--cd-primary"))).toEqual([]); // só a cor e as derivadas dela
     expect(ThemeSchema.parse({ radius: "md", density: "compact" })).toEqual({ radius: "md" });
   });
 
