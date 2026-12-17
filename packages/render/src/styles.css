@@ -184,7 +184,7 @@
 .cd-markdown .cd-align-left { text-align: left; }
 .cd-markdown .cd-align-center { text-align: center; }
 .cd-markdown .cd-align-right { text-align: right; }
-.cd-link { color: var(--cd-primary); text-decoration: underline; text-underline-offset: 2px; }
+.cd-link { color: var(--cd-primary-ink); text-decoration: underline; text-underline-offset: 2px; }
 .cd-link-disabled { color: var(--cd-muted); }
 
 .cd-parambar { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
@@ -247,10 +247,8 @@
   --cd-muted: #6b5853;
   --cd-tone-primary: var(--cd-primary-ink);
 }
-:is(.cd-hero, .cd-panel, .cd-adaptive) :is(.cd-link, .cd-badge, .cd-stat-delta) { color: var(--cd-ink); }
-:is(.cd-hero, .cd-panel, .cd-adaptive) .cd-link { --cd-ink: var(--cd-primary-ink); }
 :is(.cd-hero, .cd-panel, .cd-adaptive) :is(.cd-badge, .cd-stat-delta) {
-  --cd-ink: color-mix(in srgb, var(--cd-tone, var(--cd-tone-neutral)) 80%, black);
+  color: color-mix(in srgb, var(--cd-tone, var(--cd-tone-neutral)) 80%, black);
   background: color-mix(in srgb, var(--cd-wash) 16%, var(--cd-surface));
 }
 :is(.cd-link-button, .cd-link-card):focus-visible, .cd-item-link:focus-visible::after { outline: 3px solid var(--cd-primary-ink); outline-offset: 2px; }

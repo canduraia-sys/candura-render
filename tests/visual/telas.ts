@@ -1,12 +1,12 @@
 /**
  * Duas telas inteiras com os recursos do topo, do cartão e da lista, com conteúdo de exemplo: a de uso diário (`PAINEL`) e
- * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`).
+ * a de um documento (`DOCUMENTO`), mais a capa (`CAPA`). `LINKS` são os links no texto, fora delas, com a cor de tema pedida.
  */
 const CATALOGO = "https://candura.dev/a2ui/catalogs/candura/v1/catalog.json";
 const TEMA = { primaryColor: "#0f7c7a", surfaceColor: "#ffffff", radius: "md", accentColor: "#ff7f6e", displayFont: "serif" };
 
-const tela = (components: Record<string, unknown>[], value: unknown) => [
-  { version: "v0.9.1", createSurface: { surfaceId: "tela", catalogId: CATALOGO, theme: TEMA } },
+const tela = (components: Record<string, unknown>[], value: unknown, theme: Record<string, string> = TEMA) => [
+  { version: "v0.9.1", createSurface: { surfaceId: "tela", catalogId: CATALOGO, theme } },
   { version: "v0.9.1", updateComponents: { surfaceId: "tela", components } },
   { version: "v0.9.1", updateDataModel: { surfaceId: "tela", path: "/", value } },
 ];
@@ -96,3 +96,18 @@ export const CAPA = tela(
   ],
   {},
 );
+
+export const LINKS = (theme: Record<string, string>) =>
+  tela(
+    [
+      { id: "root", component: "Column", children: ["solto", "recusado", "cartao", "tabela", "texto"] },
+      { id: "solto", component: "Link", label: "Link na página", href: "/app/views/a" },
+      { id: "recusado", component: "Link", label: "Link sem destino" },
+      { id: "cartao", component: "Card", child: "no_cartao" },
+      { id: "no_cartao", component: "Link", label: "Link no cartão", href: "/app/views/b" },
+      { id: "tabela", component: "Table", rows: { path: "/linhas" }, columns: [{ key: "nome", label: "Aluno" }, { key: "abrir", label: "Ação", format: "link" }] },
+      { id: "texto", component: "Markdown", text: "Leia o [guia](/app/views/guia)." },
+    ],
+    { linhas: [{ nome: "Ana", abrir: { label: "Link na tabela", href: "/app/views/c" } }] },
+    theme,
+  );

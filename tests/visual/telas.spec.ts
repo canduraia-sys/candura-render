@@ -1,18 +1,19 @@
 /**
  * As telas inteiras com `Hero`, `Panel`, `Stat`, `Link` e a `Table` em lista (`telas.ts`), no app: a imagem, a leitura
- * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nenhuma rolagem lateral e o toque no item inteiro.
+ * (contraste de 4,5:1, 12 px), as formas sem texto por cima, nenhuma rolagem lateral e o toque no item inteiro. E, fora
+ * delas, a leitura do link no texto.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { rolagemLateral, textosIlegiveis, textosSobreFormas } from "./auditoria";
-import { CAPA, DOCUMENTO, PAINEL } from "./telas";
+import { CAPA, DOCUMENTO, LINKS, PAINEL } from "./telas";
 
 const TELAS = { painel: PAINEL, documento: DOCUMENTO, capa: CAPA };
 const LARGURAS = [320, 390, 480, 768, 1023, 1024, 1440];
 
-async function abrir(page: Page, messages: unknown): Promise<void> {
+async function abrir(page: Page, messages: unknown, espera = ".cd-hero"): Promise<void> {
   await page.route("**/candura/v1/views/*", (rota) => rota.fulfill({ json: { protocol: "v0.9.1", surfaceId: "tela", state: "ready", messages } }));
   await page.goto("/app/views/tela");
-  await expect(page.locator(".cd-hero")).toBeVisible();
+  await expect(page.locator(espera).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -80,3 +81,14 @@ test("o item inteiro é o alvo do toque e do teclado; o sem destino não abre na
   await bruno.click({ position: { x: caixa.width - 10, y: caixa.height - 10 } }); // o canto, longe do título
   await expect(page).toHaveURL(/\/app\/views\/b$/);
 });
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`o link no texto tem contraste com qualquer cor do tema (sistema em ${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    for (const theme of [{}, { primaryColor: "#ff7f6e" }, { primaryColor: "#facc15" }, { primaryColor: "#0f7c7a", accentColor: "#ff7f6e" }] as Record<string, string>[]) {
+      await abrir(page, LINKS(theme), "a.cd-link");
+      await expect(page.locator("a.cd-link")).toHaveCount(3);
+      expect(await textosIlegiveis(page, ".cd-surface"), JSON.stringify(theme)).toEqual([]);
+    }
+  });
+}
