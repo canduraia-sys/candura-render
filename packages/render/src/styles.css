@@ -16,11 +16,18 @@
   --cd-primary: #ff7f6e;
   --cd-primary-dark: #e66a5c;
   /* Derivadas da primária com contraste de 4,5:1 (`contrast.ts`): o fundo do texto branco e a cor como texto. */
-  --cd-primary-solid: #b85b4f;
-  --cd-primary-ink: #a65348;
+  --cd-primary-solid: #c74c3f;
+  --cd-primary-ink: #b93f33;
   /* A segunda cor do tema, a dos destaques; sem ela, a primária. */
   --cd-accent: var(--cd-primary);
   --cd-accent-ink: var(--cd-primary-ink);
+  /* A cor viva de cada tom, que faz a tinta clara dos fundos (`Hero`, `Panel` e a lista). */
+  --cd-wash-neutral: #a08d87;
+  --cd-wash-primary: var(--cd-primary);
+  --cd-wash-success: #22c55e;
+  --cd-wash-warning: #f0a54a;
+  --cd-wash-danger: #ef4444;
+  --cd-wash-info: #60a5fa;
   --cd-surface: #ffffff;
   --cd-page: #fff9f8;
   --cd-radius: 8px;
@@ -114,12 +121,12 @@
 .cd-surface { min-width: 0; }
 .cd-page-main { min-width: 0; }
 
-[data-tone="neutral"] { --cd-tone: var(--cd-tone-neutral); }
-[data-tone="primary"] { --cd-tone: var(--cd-tone-primary); }
-[data-tone="success"] { --cd-tone: var(--cd-tone-success); }
-[data-tone="warning"] { --cd-tone: var(--cd-tone-warning); }
-[data-tone="danger"] { --cd-tone: var(--cd-tone-danger); }
-[data-tone="info"] { --cd-tone: var(--cd-tone-info); }
+[data-tone="neutral"] { --cd-tone: var(--cd-tone-neutral); --cd-wash: var(--cd-wash-neutral); }
+[data-tone="primary"] { --cd-tone: var(--cd-tone-primary); --cd-wash: var(--cd-wash-primary); }
+[data-tone="success"] { --cd-tone: var(--cd-tone-success); --cd-wash: var(--cd-wash-success); }
+[data-tone="warning"] { --cd-tone: var(--cd-tone-warning); --cd-wash: var(--cd-wash-warning); }
+[data-tone="danger"] { --cd-tone: var(--cd-tone-danger); --cd-wash: var(--cd-wash-danger); }
+[data-tone="info"] { --cd-tone: var(--cd-tone-info); --cd-wash: var(--cd-wash-info); }
 
 .cd-stat { display: flex; flex-direction: column; gap: 0.25rem; min-width: 8.5rem; flex: 1 1 8.5rem; }
 
@@ -230,3 +237,61 @@
 /* Página que hospeda uma surface (app web, moldura do viewer): fundo creme e coluna centrada. */
 .cd-page { background: #fff9f8; min-height: 100%; }
 .cd-page-main { max-width: 1180px; margin: 0 auto; padding: 2rem 1.25rem 3rem; box-sizing: border-box; }
+
+/*
+ * Os componentes e as formas que a view declara (catálogo H12): `Stat.emphasis`/`progress`, `Link.variant`, a `Table` com
+ * `role`, `Hero` e `Panel`. Nada aqui alcança a view que não os usa. Dentro deles, o texto em cor usa a versão dela com
+ * 4,5:1 sobre as tintas claras, e nenhum texto fica abaixo de 12 px.
+ */
+.cd-hero, .cd-panel, .cd-adaptive {
+  --cd-muted: #6b5853;
+  --cd-tone-primary: var(--cd-primary-ink);
+}
+:is(.cd-hero, .cd-panel, .cd-adaptive) :is(.cd-link, .cd-badge, .cd-stat-delta) { color: var(--cd-ink); }
+:is(.cd-hero, .cd-panel, .cd-adaptive) .cd-link { --cd-ink: var(--cd-primary-ink); }
+:is(.cd-hero, .cd-panel, .cd-adaptive) :is(.cd-badge, .cd-stat-delta) {
+  --cd-ink: color-mix(in srgb, var(--cd-tone, var(--cd-tone-neutral)) 80%, black);
+  background: color-mix(in srgb, var(--cd-wash) 16%, var(--cd-surface));
+}
+:is(.cd-link-button, .cd-link-card):focus-visible, .cd-item-link:focus-visible::after { outline: 3px solid var(--cd-primary-ink); outline-offset: 2px; }
+.cd-chevron { flex: none; }
+
+/* Stat cheio: branco sobre a cor, que só escurece no degradê. Vale também dentro de um `Card` ou `Panel`, que tiram a
+   moldura dos outros. */
+.cd-stat[data-emphasis="solid"] { --cd-fill: color-mix(in srgb, var(--cd-tone) 88%, black); }
+.cd-stat[data-emphasis="solid"]:is([data-tone="neutral"], [data-tone="primary"]) { --cd-fill: var(--cd-primary-solid); }
+.cd-surface .cd-card.cd-stat[data-emphasis="solid"] {
+  padding: 1.25rem; border: 1px solid transparent; border-radius: var(--cd-card-radius); box-shadow: none; color: #ffffff;
+  background: linear-gradient(135deg, var(--cd-fill), color-mix(in srgb, var(--cd-fill) 80%, black)) border-box;
+}
+@media (max-width: 480px) { .cd-surface .cd-card.cd-stat[data-emphasis="solid"] { padding: 0.75rem; } }
+.cd-surface .cd-stat[data-emphasis="solid"] :is(.cd-stat-label, .cd-caption, .cd-stat-delta) { color: #ffffff; }
+.cd-surface .cd-stat[data-emphasis="solid"] .cd-stat-delta { background: rgb(0 0 0 / 0.2); }
+
+.cd-meter { align-self: stretch; height: 0.625rem; margin: 0.375rem 0 0.25rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--cd-primary) 16%, var(--cd-surface)); }
+.cd-meter-bar { height: 100%; border-radius: 999px; background: var(--cd-tone); }
+.cd-stat[data-tone="neutral"] .cd-meter-bar { background: var(--cd-accent-ink); }
+.cd-stat[data-emphasis="solid"] .cd-meter { background: rgb(0 0 0 / 0.3); }
+.cd-stat[data-emphasis="solid"] .cd-meter-bar { background: #ffffff; }
+
+.cd-link-button {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 2.75rem; padding: 0.5rem 1.25rem;
+  border-radius: 999px; background: var(--cd-primary-solid); color: #ffffff; font-size: 0.9375rem; font-weight: 700; text-align: center; text-decoration: none;
+}
+a.cd-link-button:hover { background: color-mix(in srgb, var(--cd-primary-solid) 88%, black); }
+.cd-link-button.cd-link-disabled { background: color-mix(in srgb, var(--cd-tone-neutral) 10%, var(--cd-surface)); color: var(--cd-tone-neutral); }
+
+.cd-link-card {
+  display: flex; align-items: center; gap: 0.75rem; box-sizing: border-box; min-height: 2.75rem; min-width: 0; width: 100%; padding: 1rem;
+  background: var(--cd-surface); border: 1px solid var(--cd-border); border-radius: var(--cd-card-radius); box-shadow: var(--cd-shadow);
+  color: var(--cd-text); text-decoration: none;
+}
+a.cd-link-card:hover { background: color-mix(in srgb, var(--cd-primary) 5%, var(--cd-surface)); }
+.cd-link-card.cd-link-disabled { color: var(--cd-tone-neutral); }
+.cd-link-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.125rem; overflow-wrap: anywhere; }
+.cd-link-card-label { font-size: 0.9375rem; font-weight: 700; }
+.cd-link-card-description { font-size: 0.8125rem; color: var(--cd-tone-neutral); }
+.cd-surface :is(a2ui-basic-row, .cd-hero-children) > * > .cd-link-card { flex: 1 1 16rem; width: auto; }
+.cd-link-card .cd-chevron { color: var(--cd-accent-ink); }
+/* A coluna do Basic estica o filho; o botão fica do tamanho do texto. */
+.cd-surface a2ui-basic-column > * > .cd-link-button { align-self: flex-start; }

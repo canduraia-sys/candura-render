@@ -20,6 +20,10 @@ describe("as cores derivadas", () => {
     for (const fundo of ["#ffffff", "#fff9f8", mix(tinta, "#ffffff", 0.12)]) expect(contrast(tinta, fundo)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it("escurece sem perder o matiz nem a saturação", () => {
+    expect([solidOf("#ff7f6e"), inkOf("#ff7f6e")]).toEqual(["#c74c3f", "#b93f33"]); // coral, e não marrom
+  });
+
   it("a cor que já tem contraste fica como veio", () => {
     expect([solidOf("#0f7c7a"), inkOf("#14595c")]).toEqual(["#0f7c7a", "#14595c"]);
   });

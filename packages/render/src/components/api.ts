@@ -25,14 +25,17 @@ export const StatApi = {
   name: "Stat",
   schema: z.object({
     label: S.DynamicString, value: S.DynamicValue, format: z.string().optional(), unit: z.string().optional(),
-    delta: text, trend: anyValue, tone: anyValue, caption: text,
+    delta: text, trend: anyValue, tone: anyValue, caption: text, emphasis: z.string().optional(), progress: anyValue,
   }),
 };
 export const BadgeApi = { name: "Badge", schema: z.object({ text: S.DynamicString, tone: anyValue }) };
 export const MarkdownApi = { name: "Markdown", schema: z.object({ text: S.DynamicString }) };
 export const LinkApi = {
   name: "Link",
-  schema: z.object({ label: S.DynamicString, href: text, view: z.string().optional(), params: z.any().optional() }),
+  schema: z.object({
+    label: S.DynamicString, href: text, view: z.string().optional(), params: z.any().optional(), variant: z.string().optional(),
+    description: text,
+  }),
 };
 export const TimelineApi = { name: "Timeline", schema: z.object({ items: S.DynamicValue, emptyText: text }) };
 export const TableApi = {
